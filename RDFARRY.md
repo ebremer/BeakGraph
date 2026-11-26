@@ -261,14 +261,23 @@ annotations and FOLD/UNFOLD; and in the solver and the RowSet writers, which 6.x
    that trusts an immutable `RandomAccess` list lets BeakGraph hand Jena a sequence that decodes on demand
    (§3.6). It is the cheapest large win in the plan.
 2. **A CSV writer that spells a sequence out**, as rdf-array.md's results table says, rather than `?`.
-   Optional.
+   Optional. Done 2026-11-25 in fork commit ae2b250a34.
 3. **Nothing else.** ShEx-array and SHACL-array come along with the reactor, and BeakGraph does not use them.
 
 Added later: **filter placement through `UNNEST`**, done 2026-11-25 in fork commit b5122497e3. jena-array
 stopped placement at `(unnest …)`, so a FILTER on an `UNNEST`'s position waited for every later `UNNEST` in
 its group. A query on the demo store took 42 s that way; with placement it takes 0.07 s. The member
-variable stays out, because an empty slot leaves it unbound. Item 2 is still open: the endpoint's CSV
-results print `?` for a sequence. The `/sparql/` web page shows sequences since `tools/patch-yasgui.js`.
+variable stays out, because an empty slot leaves it unbound.
+
+**The results formats, checked against the spec on 2026-11-25.** JSON and XML were right from the port.
+- **CSV.** It wrote `?` until item 2 above.
+- **TSV.** The endpoint answered it with XML; it now serves Jena's TSV writer, which writes the Turtle
+  spelling.
+- **The `/sparql/` page.** It shows sequences through `tools/patch-yasgui.js`, in the same spellings: Turtle
+  in the table and CSV in the download.
+- **Tests.** The suite's results tests only read its files, so `SPARQLEndPointSequenceResultsTest` checks
+  what the endpoint writes in each format.
+- **Slots.** The spec has no slot spelling for CSV or TSV; both write `undef`.
 
 **A facade on BeakGraph's side.** All sequence access goes through one class, `core/lib/SeqTerms`
 (`isSeq`, `elements`, `create`, `UNDEF`, `isUndef`). Upstream renames, or a later adoption in stock Jena,

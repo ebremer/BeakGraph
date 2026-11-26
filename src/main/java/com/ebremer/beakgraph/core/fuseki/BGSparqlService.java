@@ -323,13 +323,14 @@ public final class BGSparqlService {
     }
 
     /**
-     * The response format for a query and an Accept header (lower-cased): {@code json}, {@code csv} or {@code xml}
-     * for SELECT and ASK; {@code nt}, {@code ttl}, {@code jsonld} or {@code rdfxml} for CONSTRUCT and DESCRIBE;
+     * The response format for a query and an Accept header (lower-cased): {@code json}, {@code csv}, {@code tsv}
+     * or {@code xml} for SELECT and ASK; {@code nt}, {@code ttl}, {@code jsonld} or {@code rdfxml} for CONSTRUCT and DESCRIBE;
      * null for any other query.
      */
     static String responseFormat(Query query, String accept) {
         if (query.isSelectType() || query.isAskType()) {
-            return accept.contains("json") ? "json" : accept.contains("csv") ? "csv" : "xml";
+            return accept.contains("json") ? "json" : accept.contains("csv") ? "csv"
+                    : accept.contains("tab-separated-values") ? "tsv" : "xml";
         }
         if (query.isConstructType() || query.isDescribeType()) {
             if (accept.contains("n-triples") || accept.contains("ntriples")) return "nt";
@@ -422,6 +423,11 @@ public final class BGSparqlService {
                         resp.setContentType("text/csv");
                         out = new ResponseOutput(resp.getOutputStream(), capture);
                         ResultSetFormatter.outputAsCSV(out, rs);
+                    } else if (format.equals("tsv")) {
+                        // rdf-array's results table: a sequence in TSV is its Turtle spelling, which Jena's TSV writer gives.
+                        resp.setContentType("text/tab-separated-values");
+                        out = new ResponseOutput(resp.getOutputStream(), capture);
+                        ResultSetFormatter.outputAsTSV(out, rs);
                     } else {
                         resp.setContentType("application/sparql-results+xml");
                         out = new ResponseOutput(resp.getOutputStream(), capture);
@@ -440,6 +446,10 @@ public final class BGSparqlService {
                         resp.setContentType("text/csv");
                         out = new ResponseOutput(resp.getOutputStream(), capture);
                         ResultSetFormatter.outputAsCSV(out, b);
+                    } else if (format.equals("tsv")) {
+                        resp.setContentType("text/tab-separated-values");
+                        out = new ResponseOutput(resp.getOutputStream(), capture);
+                        ResultSetFormatter.outputAsTSV(out, b);
                     } else {
                         resp.setContentType("application/sparql-results+xml");
                         out = new ResponseOutput(resp.getOutputStream(), capture);

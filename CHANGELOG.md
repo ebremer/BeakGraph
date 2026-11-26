@@ -64,12 +64,33 @@ brought and what a reader must rebuild.
 * **The endpoint's web page shows sequence terms** (`/sparql/`, YASGUI 2.0.12).
   - **Before.** Any result holding a sequence left the results pane empty. YASGUI's `{{var}}`
     substitution called `.replace` on the sequence's list of terms and threw.
-  - **Now.** The table shows a sequence as `( 60 120 200 )`, nested sequences, slots and IRI links
-    included. The table's search and the CSV download use the same spelling.
+  - **Now.** The table, its search and its sort show a sequence in Turtle, as Jena's TSV writer does:
+    `( 60 120 200 )`, with nested sequences, `undef` for a slot and IRIs as links.
+    - A number or boolean is written bare only when the bare form reads back as the same datatype.
+      `"5"^^xsd:decimal` stays in long form instead of showing as the integer `5`.
+    - The CSV download spells a sequence as the endpoint's CSV does: `("60" "120" "200")`.
+    - On the suite's results and a set of edge cases, both spellings match Jena's writers cell for cell.
   - **How.** `tools/patch-yasgui.js` makes four edits to the bundled `yasgui.min.js`; rerun it after
     replacing the bundle. `SPARQLEndPointDirectoryModeTest` checks that the edits are there.
   - **Still open.** The editor still underlines SPARQL-array syntax such as `UNNEST` as an error, but
     runs the query.
+* **The endpoint writes sequences as rdf-array's results table asks, in every format**
+  (rdf-array.md, "SPARQL results").
+  - **CSV.** The whole sequence goes in one cell: `("1" "2" "3")` or
+    `(http://example/a (http://example/b http://example/c))`.
+    - A literal is its quoted lexical form; an IRI is bare.
+    - A slot is `undef`; the spec gives no CSV spelling for one.
+    - Jena's CSV writer used to write `?` for any sequence; the Jena fork fixed it (`rdf-array`
+      ae2b250a34). The suite's `results-csv` test now passes on every container instead of being aborted.
+  - **TSV is served.** `text/tab-separated-values` used to be answered with XML. It is now Jena's TSV
+    writer, which writes the Turtle spelling the spec asks for, with `undef` for a slot.
+  - **JSON and XML** were already right: `{"type": "seq", …}` with `{"type": "undef"}` for a slot, and
+    `<seq>` with `<unbound>`.
+  - **Tests.** The suite's results tests only read its expected files, so nothing checked what the
+    endpoint writes. `SPARQLEndPointSequenceResultsTest` sends the suite's queries over HTTP in each
+    format:
+    - CSV must equal `results/sequences.csv`;
+    - JSON, XML and TSV, read back, must match the suite's files term for term.
 * **Sequence patterns matched on ids** (RDFARRY.md step 7, layer B of §3.7). A BGP holding a sequence
   pattern no longer goes to jena-array's solver: the id-level engine matches it, reordered and joined
   like any other BGP, with the same answers.

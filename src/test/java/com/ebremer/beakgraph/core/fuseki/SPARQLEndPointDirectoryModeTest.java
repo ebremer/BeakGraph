@@ -196,7 +196,8 @@ class SPARQLEndPointDirectoryModeTest {
         HttpResponse<String> bundle = get("sparql/yasgui.min.js");
         assertEquals(200, bundle.statusCode(), "relative assets resolve under /sparql/");
         // Stock YASGUI shows an empty results pane for any result holding an rdf-array sequence term.
-        assertTrue(bundle.body().contains("{key:\"formatSeq\"") && bundle.body().contains("\"string\"==typeof e[t].value"),
+        assertTrue(bundle.body().contains("{key:\"formatSeq\"") && bundle.body().contains("\"string\"==typeof e[t].value")
+                && bundle.body().contains("function bgSeqCsv("),
                 "the bundled YASGUI must carry tools/patch-yasgui.js's edits");
         assertEquals(200, get("sparql/beakgraph.png").statusCode());
         assertEquals(405, http.send(HttpRequest.newBuilder(URI.create(base + "sparql/")).timeout(Duration.ofSeconds(60))

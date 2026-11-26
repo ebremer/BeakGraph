@@ -23,14 +23,20 @@ manifest-driven JUnit `@TestFactory` (RDFARRY.md step 4).
 - **SPARQL.** Each query-evaluation test runs over a store built from its data, in
   an HDF5 file and in a Zarr store.
 
-Aborted, with the reason, never dropped:
+Aborted, with the reason, never dropped: the 7 update-evaluation tests, because
+BeakGraph stores are read-only.
 
-- the 7 update-evaluation tests: BeakGraph stores are read-only;
-- `results-csv` (both containers): Jena's CSV writer has no sequence spelling
-  (`?`), the same over an in-memory dataset; the runner checks that BeakGraph's
-  output equals Jena's own before it aborts.
+`results-csv` compares BeakGraph's CSV with the expected file. The fork's CSV
+writer has spelled a sequence as one cell since `rdf-array` ae2b250a34; before
+that it wrote `?`, and the test was aborted. If the CSV ever differs again, the
+runner checks it against Jena's own output over an in-memory dataset before it
+aborts.
 
-Currently 349 tests: 340 pass, 9 aborted.
+Currently 440 tests: 433 pass, 7 aborted. The SPARQL tests run over an HDF5
+file, over a Zarr store, and with patterns delegated to jena-array's solver.
+
+These tests only read the expected results files. What the endpoint writes in each
+format is checked against the same files by `SPARQLEndPointSequenceResultsTest`.
 
 The fork's own engine tests (`TestUndefSlots`, `TestSequenceQueries`,
 `TestArraySyntaxExamples`) run over BeakGraph stores too, ported to
