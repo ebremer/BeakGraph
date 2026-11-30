@@ -199,6 +199,10 @@ class SPARQLEndPointDirectoryModeTest {
         assertTrue(bundle.body().contains("{key:\"formatSeq\"") && bundle.body().contains("\"string\"==typeof e[t].value")
                 && bundle.body().contains("function bgSeqCsv("),
                 "the bundled YASGUI must carry tools/patch-yasgui.js's edits");
+        // Stock YASQE marks SPARQL-array syntax as an error, though the endpoint runs the query.
+        assertTrue(bundle.body().contains("UNNEST:[\"unnest\"]") && bundle.body().contains("|UNNEST|SEQLEN|SEQ|ISSEQ|AT|STR)/i")
+                && bundle.body().contains("{name:\"GAPVAR\""),
+                "the bundled YASGUI's editor must carry tools/yasqe-array-grammar.js's grammar");
         assertEquals(200, get("sparql/beakgraph.png").statusCode());
         assertEquals(405, http.send(HttpRequest.newBuilder(URI.create(base + "sparql/")).timeout(Duration.ofSeconds(60))
                 .header("Content-Type", "application/sparql-query")

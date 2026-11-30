@@ -72,8 +72,24 @@ brought and what a reader must rebuild.
     - On the suite's results and a set of edge cases, both spellings match Jena's writers cell for cell.
   - **How.** `tools/patch-yasgui.js` makes four edits to the bundled `yasgui.min.js`; rerun it after
     replacing the bundle. `SPARQLEndPointDirectoryModeTest` checks that the edits are there.
-  - **Still open.** The editor still underlines SPARQL-array syntax such as `UNNEST` as an error, but
-    runs the query.
+* **The page's editor accepts SPARQL-array syntax.**
+  - **Before.** The editor checks a query against SPARQL 1.1. It marked `UNNEST`, `expr[m...n]`,
+    `SEQ(…)`, gaps and `undef` as syntax errors, though the endpoint ran the query.
+  - **Now.** It accepts the grammar of rdf-array's array-syntax.md §1.1 with rdf-undef's empty slot,
+    as the Jena fork's parser has it. It still marks real mistakes, such as `?s[...]` or a gap in a
+    template. A named gap `...?rest` is one token, so `?s[1...?n]` is marked, as the endpoint refuses
+    it; `?s[1 ... ?n]` is the slice.
+  - **How.** The checker is an LL(1) table generated from a grammar the bundle does not carry.
+    `tools/yasqe-array-grammar.js`, run by `tools/patch-yasgui.js`, reads the productions back out of
+    the table, adds rdf-array's and builds the table again. It stops if the stock table does not
+    rebuild cell for cell from its own productions, or if the grammar is no longer LL(1).
+  - **Checked.** 3,475 query and update files went through the stock and the patched editor in a
+    headless Chrome, beside the fork's parser: the rdf-array and W3C suites, Jena's tests and 57
+    hand-made cases. The patched editor accepts all 232 rdf-array files the parser accepts and marks
+    all 57 it refuses. No other file's verdict changed.
+  - **Still open.** The editor's grammar is otherwise SPARQL 1.1. It still marks SPARQL 1.2's triple
+    terms and `VERSION`, SPARQL-CDT's `FOLD` and `UNFOLD`, and ARQ's `LATERAL` and `LET`, which the
+    endpoint runs.
 * **The endpoint writes sequences as rdf-array's results table asks, in every format**
   (rdf-array.md, "SPARQL results").
   - **CSV.** The whole sequence goes in one cell: `("1" "2" "3")` or

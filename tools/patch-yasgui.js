@@ -1,7 +1,14 @@
 // Patches the bundled YASGUI 2.0.12 (src/main/resources/META-INF/sparql/yasgui.min.js), the endpoint's web
-// page at /sparql/, so its results viewer shows rdf-array sequence terms: {"type": "seq", "value": [...]} in
-// SPARQL JSON results, with {"type": "undef"} for an empty slot. Unpatched, the viewer's {{var}} substitution
-// called .replace on a sequence's list, threw, and left the results pane empty.
+// page at /sparql/, for rdf-array, in two ways.
+//
+// The results viewer shows sequence terms: {"type": "seq", "value": [...]} in SPARQL JSON results, with
+// {"type": "undef"} for an empty slot. Unpatched, the viewer's {{var}} substitution called .replace on a
+// sequence's list, threw, and left the results pane empty.
+//
+// The editor's syntax checker accepts SPARQL-array (yasqe-array-grammar.js): UNNEST, gaps and empty slots in
+// sequence patterns, expr[i] and the slices, SEQ, SEQLEN, isSEQ and IN over a sequence. Unpatched, it marked
+// each of them as a syntax error, though the endpoint ran the query. Its grammar is otherwise still
+// SPARQL 1.1: SPARQL 1.2's triple terms and ARQ's extensions (FOLD and UNFOLD among them) are still marked.
 //
 // Spellings (rdf-array.md, "SPARQL results"):
 // - The table, and its search and sort, use the Turtle spelling, as Jena's TSV writer does: ( 1 undef 3 ).
@@ -14,14 +21,13 @@
 //
 // The bundle in the repository is already patched. To change the patch, run it again on the unpatched
 // bundle (git show 6358ad2^:src/main/resources/META-INF/sparql/yasgui.min.js); after replacing yasgui.min.js
-// with a fresh copy, run it on that. Every edit must find its text exactly once, so a second run, or a
-// YASGUI whose code moved, stops with an error and leaves the file unchanged:
+// with a fresh copy, run it on that. Every edit must find its text exactly once, and the grammar must be the
+// stock one, so a second run, or a YASGUI whose code moved, stops with an error and leaves the file unchanged:
 //   node tools/patch-yasgui.js src/main/resources/META-INF/sparql/yasgui.min.js
 // The edits shift columns on the bundle's long lines, so yasgui.min.js.map is slightly off after them. The
 // map is only used for debugging.
-// The editor still marks UNNEST and other SPARQL-array syntax as errors: its grammar is SPARQL 1.1. Queries
-// run anyway.
 const fs = require("fs");
+const { patchGrammar } = require("./yasqe-array-grammar.js");
 const path = process.argv[2];
 let s = fs.readFileSync(path, "utf8");
 
@@ -79,5 +85,11 @@ for (const [from, to] of edits) {
     if (n !== 1) { console.error("expected one occurrence, found " + n + ": " + from); process.exit(1); }
     s = s.replace(from, () => to);
 }
+try {
+    s = patchGrammar(s);
+} catch (e) {
+    console.error(e.message);
+    process.exit(1);
+}
 fs.writeFileSync(path, s);
-console.log("patched " + edits.length + " places in " + path);
+console.log("patched " + edits.length + " places and the editor's grammar in " + path);
