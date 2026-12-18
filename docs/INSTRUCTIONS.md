@@ -89,7 +89,7 @@ java -jar BeakGraph.jar -endpoint out/ -port 8888
 | `-voidbase <iri>` | `urn:x-beakgraph:dataset` | With `-void`/`-voidsketch`: the IRI of the `sd:Dataset` resource the statistics graph describes (programmatic builders: `setVoidDatasetIri`). |
 | `-spatial` | off | Build the Hilbert-curve spatial index for `geo:wktLiteral` geometry (adds the `urn:x-beakgraph:Spatial` graph). |
 | `-features` | off | Also derive 2-D shape features (area, axes, …) for each geometry. Implies work under `-spatial`. |
-| `-rdfarray true\|false` | on (or what `jena.rdfarray` says) | RDF-array sequences on or off. Off, BeakGraph reads RDF and SPARQL as a build without rdf-array does: a Turtle or TriG collection `( 1 2 )` is an `rdf:first`/`rdf:rest` list and `()` is `rdf:nil`, N-Triples and N-Quads refuse `(`, SPARQL reads its collections as lists too and refuses the rest of SPARQL-array (gaps, `undef` in a collection, `UNNEST`, `isSEQ`, `SEQLEN`, `SEQ`, `s[i]`, slices, `IN ?seq`), and a build refuses a sequence term and stamps its store format **v6**, which builds before v7 read. Not with `-arrays`, `-arrays-only` or `-seqindex`. Reading a store is unaffected: a v7 store's sequences still read with it off. |
+| `-rdfarray true\|false` | off (or what `jena.rdfarray` says) | RDF-array sequences on or off. On, a Turtle or TriG collection `( 1 2 )` is one sequence term, SPARQL has SPARQL-array, and stores are format v7 (v8 with `-arrays-only`); `-arrays`, `-arrays-only` and `-seqindex` need it on. Off, the default, BeakGraph reads RDF and SPARQL as a build without rdf-array does: a Turtle or TriG collection is an `rdf:first`/`rdf:rest` list and `()` is `rdf:nil`, N-Triples and N-Quads refuse `(`, SPARQL reads its collections as lists too and refuses the rest of SPARQL-array (gaps, `undef` in a collection, `UNNEST`, `isSEQ`, `SEQLEN`, `SEQ`, `s[i]`, slices, `IN ?seq`), and a build refuses a sequence term and stamps its store format **v6**, which builds before v7 read. Reading a store is the same either way: a v7 store's sequences still read with it off. |
 | `-jsonLdRemote` | off | Let JSON-LD sources fetch `http(s)` `@context` references (30 s timeout, cached per document). Off by default: a context is loaded from the source tree - a relative reference (`"@context": "context.jsonld"`) resolves next to the document (below `-src` for `-merge`), a `file:` reference must stay inside that tree - and a remote reference fails the file with a message naming it. |
 | `-workdir <dir>` | dest dir | Spill workspace for the disk-based writers (`-method 1`, `4` and `5`). Put this on your fastest disk. |
 | `-spillMB <n>` | heap/8 (method 1), heap/16 (4, 5) | Disk-based writers: megabytes of parsed terms each of the three term sorters (graph, subject, object) buffers before spilling a sorted run, **whatever the record count**. This is the bound that keeps multi-KB literals (WKT geometry, long strings) from exhausting the heap; the defaults keep all three sorters within about 3/8 of the heap. |
@@ -276,10 +276,10 @@ each also as gzip (`.ttl.gz`, …) or zip (`.ttl.zip`, …; the first non-direct
 Named graphs require a quad-capable syntax (TriG / N-Quads). Files with other extensions are
 counted and skipped.
 
-**Collections.** With rdf-array on (the default), a Turtle or TriG collection `( 1 2 3 )` is one
-RDF-array sequence term, and N-Triples and N-Quads read sequence terms too. With `-rdfarray false`
-a collection is an `rdf:first`/`rdf:rest` list, as in stock Jena. RDF/XML's
-`rdf:parseType="Collection"` and JSON-LD's `@list` are lists either way.
+**Collections.** By default (rdf-array off) a Turtle or TriG collection `( 1 2 3 )` is an
+`rdf:first`/`rdf:rest` list, as in stock Jena. With `-rdfarray true` it is one RDF-array sequence term,
+and N-Triples and N-Quads read sequence terms too. RDF/XML's `rdf:parseType="Collection"` and
+JSON-LD's `@list` are lists either way.
 
 **JSON-LD is not streamed.** Jena has no streaming JSON-LD parser: the whole document is loaded and
 expanded by Titanium before its first quad is emitted, so heap is proportional to the (decompressed)
@@ -500,7 +500,7 @@ holds the knobs of the endpoint, of remote reads and of the writers:
 | `beakgraph.group.flush` | `8192` | Groups a worker keeps to itself before handing them on to the common table, which bounds what workers hold between them when a query has many groups. |
 | `beakgraph.scan.parallel.threshold` | `65536` | Minimum index position range for a scan-shaped first pattern (`?s ?p ?o`, or `?s <p> ?o`) to run as a chunked PARALLEL scan on the shared worker pool. `0` (or negative) disables parallel scanning. Chunks stop on query timeout/cancel and on early close (LIMIT), and a scan whose consumer is dropped without closing it is stopped once the iterator is garbage-collected. Only a top-level execution parallelizes: a pattern re-executed per outer row (inside `OPTIONAL`, `EXISTS`, `GRAPH ?g`) runs sequentially, and a store read through an HTTP channel is never chunked (every read is serialized behind the channel's lock). It is also the number of rows after which a walk over the named graphs (`GRAPH ?g`) hands the graphs it has left to parallel workers, and the number of positions from which one graph's scan is divided among the workers of a group (`beakgraph.group.fastpath`), for which a predicate's scan counts its rows; `0` keeps a group on one thread too. |
 | `beakgraph.scan.parallel.minchunk` | `16384` | Smallest chunk (index positions) a parallel scan is split into. Lower it only to force multi-chunk scans on small stores (tests). |
-| `jena.rdfarray` | `true` | What `-rdfarray` sets: `false` turns rdf-array off (see `-rdfarray`) for every parser and writer made from then on. It is the Jena fork's switch, `org.apache.jena.system.RDFArray`; a program that embeds BeakGraph can also call `SeqTerms.setEnabled(false)`. |
+| `jena.rdfarray` | unset: off | `true` turns rdf-array on, `false` off (see `-rdfarray`), for every parser and writer made from then on. It is the Jena fork's switch, `org.apache.jena.system.RDFArray`, which the fork alone leaves on; unset, BeakGraph turns it off when Jena starts (`InitBeakGraph`). A program that embeds BeakGraph can also call `SeqTerms.setEnabled(true)`. |
 | `beakgraph.jsonld.remote` | `false` | What `-jsonLdRemote` sets: allow JSON-LD `@context` references to be fetched over http(s) (30 s timeout). |
 | `beakgraph.parser.chunk` | Jena default (100000) | Quads per chunk the RDF parser thread hands to the ingest. |
 | `beakgraph.parser.queue` | Jena default (10) | Chunks the parser thread may run ahead of the ingest; with the chunk size this bounds the parsed-but-not-ingested quads held in RAM. |
@@ -553,7 +553,7 @@ cannot be renamed: stop or drain the readers first.
 
 * One format, one reader stack, for every method and for all three container
   forms - an HDF5 file, a Zarr directory and a Zarr ZIP archive hold the same
-  arrays, byte for byte (§4a) - in format version 7 (6 with `-rdfarray false`): the id sequences are
+  arrays, byte for byte (§4a) - in format version 6, or 7 with `-rdfarray true`: the id sequences are
   block-structured (SPECIFICATIONS.md §5.1a), and v7 adds RDF-array sequences
   (`sequenceStarts` / `sequenceElements`, branch `rdfarray`). v4 added the optional `langDirs`
   dataset for RDF 1.2 base-direction literals (`"x"@en--ltr`), v5 the optional
@@ -593,8 +593,9 @@ than the running build supports is refused at open.
 | v6 | 0.19.0 | id sequences stored in blocks, each with its own width, with an in-memory directory (SPECIFICATIONS.md §5.1a) | never for correctness: v3-v5 stores read as before; rebuild for the smaller indexes. A v6 store is refused by earlier builds |
 | v7 | branch `rdfarray` | RDF-array sequences and empty slots (`sequenceStarts` / `sequenceElements`, SPECIFICATIONS.md §7.6b); written by every engine | never: v3-v6 stores read as before. A v7 store is refused by earlier builds |
 
-With rdf-array off (`-rdfarray false`) every engine stamps its store v6: it then holds no sequence, so
-it has v6's shape, and builds before v7 open it.
+With rdf-array off, the default, every engine stamps its store v6: it then holds no sequence, so it
+has v6's shape, and builds before v7 open it. With `-rdfarray true` it stamps v7, or v8 with
+`-arrays-only`.
 
 Not every reason to rebuild is a format change, and `-verify` cannot show these: a store built with
 `-spatial` by 0.19.0 or earlier can hold pyramid levels (`hal:asWKT{s}`) with fractional vertices

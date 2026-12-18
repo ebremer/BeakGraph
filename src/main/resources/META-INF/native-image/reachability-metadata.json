@@ -276,6 +276,9 @@
       "type": "com.ebremer.beakgraph.core.fuseki.SPARQLEndPoint$HDF5SparqlServlet"
     },
     {
+      "type": "com.ebremer.beakgraph.core.lib.InitBeakGraph"
+    },
+    {
       "type": "com.ebremer.beakgraph.lws.CustomFileTypeDetector"
     },
     {

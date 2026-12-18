@@ -29,6 +29,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.api.parallel.Isolated;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
 
@@ -38,6 +39,7 @@ import org.junit.jupiter.params.provider.MethodSource;
  * stores it so and stamps the store format v6; SPARQL's collections are lists too and the rest
  * of SPARQL-array is refused; a sequence term is refused at ingest.
  */
+@Isolated
 class RdfArraySwitchTest {
 
     static final String TTL = """

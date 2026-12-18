@@ -751,6 +751,8 @@ which is the rule triple terms set in v5.
 syntax off (its `org.apache.jena.system.RDFArray`): collections are `rdf:first`/`rdf:rest` lists again in
 Turtle, TriG and SPARQL, and the rest of SPARQL-array is refused. A build then refuses a sequence term
 and stamps its store 6, which v6 builds read (SPECIFICATIONS.md §4.1). CHANGELOG.md has the details.
+Since the merge onto `master` (2026-12-18) it is off by default (`InitBeakGraph`); `-rdfarray true`
+or `jena.rdfarray=true` turns it on.
 
 ---
 

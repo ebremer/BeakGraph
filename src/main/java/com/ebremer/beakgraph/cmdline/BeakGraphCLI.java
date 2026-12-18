@@ -137,13 +137,15 @@ public class BeakGraphCLI {
         }
         if (params.rdfArray != null) {
             // Before anything parses, writes or serves: Jena's parsers and
-            // writers read the switch when they are made.
+            // writers read the switch when they are made. Without the flag the
+            // switch is BeakGraph's default, off (InitBeakGraph), or what the
+            // system property jena.rdfarray says.
             com.ebremer.beakgraph.core.lib.SeqTerms.setEnabled(params.rdfArray);
         }
         if (!com.ebremer.beakgraph.core.lib.SeqTerms.enabled()
                 && (params.arrays || params.arraysOnly || params.seqindex)) {
             System.err.println("Error: -arrays, -arrays-only and -seqindex need RDF-array sequences, "
-                    + "and rdf-array is off (-rdfarray false or jena.rdfarray=false).");
+                    + "and rdf-array is off (the default): add -rdfarray true.");
             return 1;
         }
         if (params.jsonLdRemote) {

@@ -4,11 +4,26 @@ Notable changes to BeakGraph and its on-disk format. The format history is
 normative (SPECIFICATIONS.md §4.1); the rest is a summary of what a release
 brought and what a reader must rebuild.
 
-## Unreleased, branch `rdfarray` - format v7 (2026-11)
+## Unreleased, branch `rdfarray` - format v7 (2026-11), merged onto `master` 2026-12-18
 
+* **rdf-array is off by default** (from the merge onto `master`). `-rdfarray true`, the system
+  property `jena.rdfarray=true` or `SeqTerms.setEnabled(true)` turns it on. Without them BeakGraph
+  reads collections as `rdf:first`/`rdf:rest` lists and writes format v6, as before rdf-array.
+  - **How.** The Jena fork's switch stays on by default, since rdf-array is what the fork is for.
+    BeakGraph registers a step in Jena's start-up, `InitBeakGraph`
+    (`META-INF/services/org.apache.jena.sys.JenaSubsystemLifecycle`), that turns it off unless
+    `jena.rdfarray` is set. Jena runs it before it makes any parser or writer, so a program that
+    embeds BeakGraph gets the same default as the command line. `SeqTerms` starts Jena before it
+    reads or sets the switch, so the default never overrides a setting made through it.
+  - **Tests.** The suite runs with `jena.rdfarray=true` (pom.xml), which the rdf-array tests need.
+    A second surefire execution, `rdfarray-off`, runs the W3C RDF 1.2 and SPARQL 1.2 suites and the
+    switch's tests with it off; a `-Dtest` on the command line does not reach it. `InitBeakGraphTest`
+    checks the start-up step and, in a JVM of its own without the property, that a conversion
+    stores lists and stamps v6.
 * **rdf-array can be turned off: `-rdfarray false`** (or the system property `jena.rdfarray=false`;
   `SeqTerms.setEnabled(false)` in a program). Off, BeakGraph reads RDF and SPARQL as a build without
-  rdf-array does, and writes stores such a build opens. On, the default, nothing changes.
+  rdf-array does, and writes stores such a build opens. On, nothing changes; off is the default
+  since the merge onto `master` (above).
   - **The switch is the Jena fork's** (`rdf-array` 34e1b4eefb: `org.apache.jena.system.RDFArray`, its
     `doc/rdf-array.md`, "The switch"). Off:
     - Turtle and TriG read a collection as stock Jena 6.3.0's `rdf:first`/`rdf:rest` list, its blank

@@ -17,12 +17,15 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.api.parallel.Isolated;
 
 /**
  * {@code -rdfarray false}: the conversion reads collections as rdf:first/rdf:rest lists and
  * stamps the store format v6; {@code -arrays}, {@code -arrays-only} and {@code -seqindex},
- * which need sequences, are refused with it; {@code -rdfarray true} keeps sequences.
+ * which need sequences, are refused with it; {@code -rdfarray true} keeps sequences. The default,
+ * off, is checked in a fresh JVM by {@code InitBeakGraphTest}.
  */
+@Isolated
 class RdfArraySwitchCliTest {
 
     private static final String TTL = "@prefix : <http://ex.org/> .\n:a :list ( 1 2 ) .\n";

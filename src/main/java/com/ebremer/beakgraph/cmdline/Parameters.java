@@ -113,12 +113,14 @@ public class Parameters {
     public boolean spatial = false;
 
     @Parameter(names = {"-rdfarray"}, arity = 1,
-            description = "true or false: RDF-array sequences on (the default, or what the system property "
-                        + "jena.rdfarray says) or off. Off, BeakGraph reads as if rdf-array did not exist: a Turtle, "
+            description = "true or false: RDF-array sequences on, or off (the default, unless the system "
+                        + "property jena.rdfarray says otherwise). On, a Turtle, TriG or SPARQL collection ( ... ) is "
+                        + "one sequence term, SPARQL has SPARQL-array, and stores are format v7 (v8 with -arrays-only). "
+                        + "Off, BeakGraph reads as if rdf-array did not exist: a Turtle, "
                         + "TriG or SPARQL collection ( ... ) is an rdf:first/rdf:rest list and () is rdf:nil, "
                         + "N-Triples and N-Quads refuse sequences, SPARQL refuses the rest of SPARQL-array (UNNEST, "
                         + "SEQ, gaps, s[i] ...), and a build refuses a sequence term and stamps its store format "
-                        + "v6, which a v6 build reads. Not with -arrays, -arrays-only or -seqindex")
+                        + "v6, which a v6 build reads. -arrays, -arrays-only and -seqindex need it on")
     public Boolean rdfArray = null;
 
     @Parameter(names = {"-arrays"}, converter = BooleanConverter.class,

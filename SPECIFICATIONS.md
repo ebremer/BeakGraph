@@ -240,7 +240,7 @@ mean is the rest of this document.
   | 8 | Sequences held only in `/.BG/arrays` (§7.6e): with `arraysOnly = 1` on `sequenceArrays`, the sequences of the tensor and ragged classes have an empty `sequenceStarts` range, and their leaves and inner sequences have dictionary rows only when something else uses them. Only such a store is stamped 8; a reader that cannot read the arrays MUST refuse it. |
 
 * **A new writer MUST stamp `formatVersion = 7`**, or 8 when it holds sequences only in `/.BG/arrays` (§7.6e), write the id sequences block-structured (§5.1a) and produce a correct directory (§8.4).
-* A writer MAY stamp **6** a store that holds no sequence: no `DataType.SEQUENCE` row, no `/.BG/arrays` and no element index (§7.6b-§7.6e). Such a store has v6's shape, so a v6 reader opens it. The reference does this, and only this, when it is run with rdf-array off (`-rdfarray false`, or the system property `jena.rdfarray=false`): its parsers then read a collection as an `rdf:first`/`rdf:rest` list, as on a build without rdf-array, and it refuses a sequence term at ingest.
+* A writer MAY stamp **6** a store that holds no sequence: no `DataType.SEQUENCE` row, no `/.BG/arrays` and no element index (§7.6b-§7.6e). Such a store has v6's shape, so a v6 reader opens it. The reference does this, and only this, with rdf-array off, its default (`-rdfarray true` or the system property `jena.rdfarray=true` turns rdf-array on): its parsers then read a collection as an `rdf:first`/`rdf:rest` list, as on a build without rdf-array, and it refuses a sequence term at ingest.
 
 ---
 

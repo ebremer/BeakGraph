@@ -205,7 +205,32 @@
                     <forkedProcessTimeoutInSeconds>3600</forkedProcessTimeoutInSeconds>
                     <!-- One fork, sequential: tests that mutate JVM-global state are
                          marked @Isolated (see src/test/resources/junit-platform.properties). -->
+                    <!-- rdf-array is off by default (InitBeakGraph). The suite runs with
+                         it on, which the rdf-array tests need; -Djena.rdfarray=false on
+                         the command line still turns it off. The execution below runs
+                         the stock-behaviour tests with it off. -->
+                    <systemPropertyVariables>
+                        <jena.rdfarray>true</jena.rdfarray>
+                    </systemPropertyVariables>
                 </configuration>
+                <executions>
+                    <execution>
+                        <!-- With rdf-array off, BeakGraph's default: the W3C RDF 1.2 and
+                             SPARQL 1.2 suites and the switch's own tests. The list is fixed
+                             here, so a -Dtest on the command line does not reach it. -->
+                        <id>rdfarray-off</id>
+                        <goals>
+                            <goal>test</goal>
+                        </goals>
+                        <configuration>
+                            <test>W3CRdf12SuiteTest,W3CSparql12SuiteTest,RdfArraySwitchTest,RdfArraySwitchCliTest,InitBeakGraphTest</test>
+                            <failIfNoSpecifiedTests>false</failIfNoSpecifiedTests>
+                            <systemPropertyVariables>
+                                <jena.rdfarray>false</jena.rdfarray>
+                            </systemPropertyVariables>
+                        </configuration>
+                    </execution>
+                </executions>
             </plugin>
         </plugins>
      </build>

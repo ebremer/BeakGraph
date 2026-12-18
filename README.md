@@ -58,6 +58,9 @@ java -agentlib:native-image-agent=config-merge-dir=meta \
   HDF5 file, and `-zip`, or a `-dest` named `*.zip`, as that Zarr store in one ZIP file; every command
   below takes any of them.
 * `-src <store|dir> -export NT|NQ|TTL|TRIG|JSON-LD` dumps stores back to RDF.
+* `-rdfarray true` turns on RDF-array sequences: a Turtle collection `( 1 2 )` is one term, SPARQL
+  has SPARQL-array, and stores are format v7. It is off by default: collections are
+  `rdf:first`/`rdf:rest` lists, as in stock Jena, and stores are format v6.
 * `-verify <store|dir> [-deep]` integrity-checks stores before publishing them.
 * `-endpoint <store|dir> -port 8888` serves one store, or a whole directory as W3C LWS storage,
   over SPARQL. The endpoint is unauthenticated and read-only by design (with `SERVICE` federation
