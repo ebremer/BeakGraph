@@ -42,10 +42,9 @@
              the ver.* properties of org.apache.jena:jena:<version>'s POM: managed
              versions win over Jena's transitives, so a stale pin silently runs
              Jena on older libraries than it was built against (BG-195). -->
-        <!-- Branch rdfarray: Jena's rdf-array branch (jena-6.3.0 plus the
-             sequence term of RDFARRY.md), not on Maven Central: build it and
-             `mvn install` it under this version before building BeakGraph. -->
-        <jena.version>6.3.0-array-SNAPSHOT</jena.version>
+        <!-- Branch stockjena: stock Jena from Maven Central. rdf-array lives in
+             BeakGraph (STOCKJENA.md), no longer in a fork of Jena. -->
+        <jena.version>6.3.0</jena.version>
         <!--<arrow.version>18.3.0</arrow.version>-->
         <!--<jaxb.version>2.4.0-b180830.0359</jaxb.version>-->
         <!--<jetty.version>11.0.26</jetty.version>-->
@@ -205,7 +204,7 @@
                     <forkedProcessTimeoutInSeconds>3600</forkedProcessTimeoutInSeconds>
                     <!-- One fork, sequential: tests that mutate JVM-global state are
                          marked @Isolated (see src/test/resources/junit-platform.properties). -->
-                    <!-- rdf-array is off by default (InitBeakGraph). The suite runs with
+                    <!-- rdf-array is off by default (RdfArraySwitch). The suite runs with
                          it on, which the rdf-array tests need; -Djena.rdfarray=false on
                          the command line still turns it off. The execution below runs
                          the stock-behaviour tests with it off. -->

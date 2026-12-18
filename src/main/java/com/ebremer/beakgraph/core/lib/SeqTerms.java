@@ -1,19 +1,19 @@
 package com.ebremer.beakgraph.core.lib;
 
+import java.util.Arrays;
 import java.util.List;
 import java.util.RandomAccess;
 import org.apache.jena.graph.Node;
-import org.apache.jena.graph.NodeFactory;
 
 /**
  * BeakGraph's one door to RDF-array sequences ({@code ( e1 e2 ... )}) and
- * their empty slots ({@code undef}), the terms of Jena's {@code rdf-array}
- * branch (RDFARRY.md §3.1). Everything else in BeakGraph asks this class, so a
- * rename upstream, or the terms' arrival in stock Jena, changes one file. That
- * includes the gaps of a sequence pattern ({@link #gap()}), SPARQL-array's
- * {@code UNNEST} ({@link #unnestExprs}) and the switch ({@link #enabled()});
- * only {@link InitBeakGraph}, which sets the switch's default at Jena's
- * start-up, names the fork's switch itself.
+ * their empty slots ({@code undef}). On stock Jena the terms are BeakGraph's
+ * own, {@link SeqNode} and {@link UndefNode} on Jena's {@code Node_Ext}
+ * (STOCKJENA.md §2.1), as they were the Jena fork's {@code Node_Seq} and
+ * {@code Node_Undef} (RDFARRY.md §3.1). Everything else in BeakGraph asks this
+ * class: the terms, the gaps of a sequence pattern ({@link #gap()}),
+ * SPARQL-array's {@code UNNEST} ({@link #unnestExprs}) and the switch
+ * ({@link #enabled()}).
  *
  * <p>A sequence is an RDF term: it may stand as an object, or as an element of
  * a sequence, and nowhere else (rdf-array's data model of 2026-11-03;
@@ -31,97 +31,91 @@ public final class SeqTerms {
     public static final int MAX_DEPTH = 1000;
 
     /** The one empty slot. */
-    public static final Node UNDEF = Node.UNDEF;
-
-    // Jena's start-up runs InitBeakGraph, which sets BeakGraph's default for the
-    // switch. Start it before the switch is read or set here, so that the
-    // default never overrides what a caller sets through this class.
-    static {
-        org.apache.jena.sys.JenaSystem.init();
-    }
+    public static final Node UNDEF = UndefNode.INSTANCE;
 
     private SeqTerms() {}
 
     /**
-     * Whether rdf-array is on: whether Turtle, TriG, N-Triples, N-Quads and
-     * SPARQL read {@code ( ... )} as a sequence, and a store may hold
-     * sequences. It is off by default ({@link InitBeakGraph}): a collection is
-     * an {@code rdf:first} / {@code rdf:rest} list as in stock Jena, the rest
-     * of SPARQL-array's syntax is refused, a build refuses a sequence term, and
-     * every engine stamps its store format v6 (SPECIFICATIONS.md §4.1).
-     * {@code -rdfarray true}, the system property {@code jena.rdfarray=true} or
-     * {@link #setEnabled(boolean)} turns it on. The switch is the Jena fork's,
-     * {@link org.apache.jena.system.RDFArray}: global, and read by each parser
-     * and writer when it is made.
+     * Whether rdf-array is on: whether a store may hold sequences. It is off
+     * by default: a build refuses a sequence term, and every engine stamps its
+     * store format v6 (SPECIFICATIONS.md §4.1). {@code -rdfarray true}, the
+     * system property {@code jena.rdfarray=true} or {@link #setEnabled(boolean)}
+     * turns it on. The switch is BeakGraph's ({@link RdfArraySwitch}) and
+     * JVM-wide. On stock Jena, Turtle, TriG and SPARQL read {@code ( ... )} as
+     * stock Jena does, as a list, until BeakGraph registers readers of its own
+     * when the switch is on (STOCKJENA.md §2.2, §2.8).
      */
     public static boolean enabled() {
-        return org.apache.jena.system.RDFArray.isEnabled();
+        return RdfArraySwitch.isEnabled();
     }
 
     /** Turns rdf-array on or off (see {@link #enabled()}). */
     public static void setEnabled(boolean on) {
-        org.apache.jena.system.RDFArray.setEnabled(on);
+        RdfArraySwitch.setEnabled(on);
     }
 
     /** Whether {@code n} is a sequence. */
     public static boolean isSeq(Node n) {
-        return n != null && n.isNodeSeq();
+        return n instanceof SeqNode;
     }
 
     /** Whether {@code n} is the empty slot. */
     public static boolean isUndef(Node n) {
-        return n != null && n.isNodeUndef();
+        return n == UNDEF;
     }
 
     /** Whether {@code n} is a gap of a sequence pattern: {@code ...} or the named gap {@code ...?rest}. */
     public static boolean isGap(Node n) {
-        return n instanceof org.apache.jena.sparql.core.Node_SeqGap;
+        return n instanceof GapNode;
     }
 
     /** The variable of the named gap {@code ...?rest}; null for the anonymous gap {@code ...}. */
     public static org.apache.jena.sparql.core.Var gapVar(Node gap) {
-        return ((org.apache.jena.sparql.core.Node_SeqGap) gap).getVar();
+        return ((GapNode) gap).getVar();
     }
 
     /** The anonymous gap {@code ...} of a sequence pattern. */
     public static Node gap() {
-        return org.apache.jena.sparql.core.Node_SeqGap.create();
+        return GapNode.create();
     }
 
     /** The named gap {@code ...?rest} of a sequence pattern, binding {@code var}. */
     public static Node gap(org.apache.jena.sparql.core.Var var) {
-        return org.apache.jena.sparql.core.Node_SeqGap.create(var);
+        return GapNode.create(var);
     }
 
     /**
      * Gives {@code action} the expression of each {@code UNNEST(e AS ?x AT ?i)}
-     * in {@code op}, at every depth but inside an expression (as Jena's
-     * {@code walker.Walker.walk(Op, OpVisitor)}). For a walker that sees only
-     * stock SPARQL's operators and so passes an UNNEST by.
+     * in {@code op}, for a walker that sees only stock SPARQL's operators. On
+     * stock Jena there is no UNNEST operator to give: SPARQL-array's
+     * {@code UNNEST} is rewritten into {@code BIND} and {@code LATERAL}
+     * (STOCKJENA.md §2.3), whose expressions such a walker sees already.
      */
     public static void unnestExprs(org.apache.jena.sparql.algebra.Op op,
                                    java.util.function.Consumer<org.apache.jena.sparql.expr.Expr> action) {
-        org.apache.jena.sparql.algebra.walker.Walker.walk(op, new org.apache.jena.sparql.algebra.OpVisitorBase() {
-            @Override
-            public void visit(org.apache.jena.sparql.algebra.op.OpUnnest u) {
-                action.accept(u.getExpr());
-            }
-        });
+        // Nothing: see above.
     }
 
-    /** The elements of sequence {@code seq}, in order; a slot is {@link #UNDEF}. Unmodifiable. */
+    /**
+     * The elements of sequence {@code seq}, in order; a slot is {@link #UNDEF}.
+     * Unmodifiable. {@code UnsupportedOperationException} if {@code seq} is no
+     * sequence.
+     */
     public static List<Node> elements(Node seq) {
-        return seq.getSeq();
+        if (seq instanceof SeqNode s) {
+            return s.elements();
+        }
+        throw new UnsupportedOperationException("this (" + (seq == null ? null : seq.getClass()) + ") is not a sequence node");
     }
 
     /** The sequence of {@code elements} (copied). */
     public static Node create(List<Node> elements) {
-        return NodeFactory.createSeqNode(elements);
+        return SeqNode.copyOf(elements);
     }
 
     /** The sequence of {@code elements}, in order; none gives the empty sequence {@code ()}. */
     public static Node create(Node... elements) {
-        return NodeFactory.createSeqNode(elements);
+        return SeqNode.copyOf(Arrays.asList(elements));
     }
 
     /**
@@ -130,7 +124,7 @@ public final class SeqTerms {
      * §7.7). The list must be immutable and {@link RandomAccess}.
      */
     public static Node view(List<Node> elements) {
-        return NodeFactory.createSeqNodeView(elements);
+        return SeqNode.view(elements);
     }
 
     /** Receives each element of a sequence, all nesting depths, by kind (see {@link #walk}). */
@@ -173,8 +167,8 @@ public final class SeqTerms {
 
     private static void walk(Node seq, ElementVisitor visitor, int depth) {
         CompoundTerms.requireDepth(seq, depth);
-        for (Node e : seq.getSeq()) {
-            if (e.isNodeUndef()) {
+        for (Node e : elements(seq)) {
+            if (isUndef(e)) {
                 continue;
             }
             if (e.isLiteral()) {
@@ -183,7 +177,7 @@ public final class SeqTerms {
                 visitor.entity(e);
             } else if (e.isTripleTerm()) {
                 visitor.tripleTerm(e);
-            } else if (e.isNodeSeq()) {
+            } else if (isSeq(e)) {
                 if (visitor.nestedSequence(e)) {
                     walk(e, visitor, depth + 1);
                 }
@@ -241,7 +235,7 @@ public final class SeqTerms {
         if (n == null) {
             return false;
         }
-        if (n.isNodeSeq()) {
+        if (isSeq(n)) {
             return true;
         }
         if (n.isTripleTerm()) {

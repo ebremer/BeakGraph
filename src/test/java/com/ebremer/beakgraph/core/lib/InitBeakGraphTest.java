@@ -20,10 +20,10 @@ import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.api.parallel.Isolated;
 
 /**
- * rdf-array is off by default in BeakGraph: {@link InitBeakGraph}, run by Jena's start-up,
- * turns rdf-array off unless the system property jena.rdfarray is set. The test
- * suite itself runs with jena.rdfarray=true (pom.xml), so the default is checked here
- * directly and in a fresh JVM without the property.
+ * rdf-array is off by default in BeakGraph: {@link RdfArraySwitch} reads the system
+ * property jena.rdfarray, off when it is not set, and Jena's start-up finds
+ * {@link InitBeakGraph}. The test suite itself runs with jena.rdfarray=true (pom.xml),
+ * so the default is checked here directly and in a fresh JVM without the property.
  */
 @Isolated
 class InitBeakGraphTest {
@@ -40,16 +40,21 @@ class InitBeakGraphTest {
 
     @Test
     void theDefaultIsOffUnlessThePropertyIsSet() {
+        assertFalse(RdfArraySwitch.fromProperty(null), "no property: BeakGraph's default, off");
+        assertFalse(InitBeakGraph.RDF_ARRAY_DEFAULT);
+        assertTrue(RdfArraySwitch.fromProperty("true"));
+        assertTrue(RdfArraySwitch.fromProperty(""), "set, and not false: on, as the fork's switch read it");
+        assertFalse(RdfArraySwitch.fromProperty("false"));
+        assertFalse(RdfArraySwitch.fromProperty("FALSE"));
+    }
+
+    @Test
+    void theSwitchIsSetThroughSeqTerms() {
         boolean before = SeqTerms.enabled();
         try {
             SeqTerms.setEnabled(true);
-            InitBeakGraph.applyDefault(null);
-            assertFalse(SeqTerms.enabled(), "no property: BeakGraph's default, off");
-            SeqTerms.setEnabled(true);
-            InitBeakGraph.applyDefault("true");
-            assertTrue(SeqTerms.enabled(), "a set property has decided already");
+            assertTrue(RdfArraySwitch.isEnabled());
             SeqTerms.setEnabled(false);
-            InitBeakGraph.applyDefault("false");
             assertFalse(SeqTerms.enabled());
         } finally {
             SeqTerms.setEnabled(before);

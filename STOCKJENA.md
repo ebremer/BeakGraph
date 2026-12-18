@@ -4,8 +4,9 @@
   Jena fork (`6.3.0-array-SNAPSHOT`, the `rdf-array` branch of `ebremer/jena`; TWOJENAS.md, RDFARRY.md §3.1).
 - Goal: build BeakGraph on **stock Jena from Maven Central**, and carry rdf-array inside BeakGraph. BeakGraph
   registers its own pieces through Jena's extension points, and the switch is whether they are registered.
-- Status: proposal. A spike against stock Jena 6.3.0 (`tools/stockjena-spike`, results in Appendix A)
-  shows what stock Jena does with a sequence term, and which of its failures BeakGraph can fix from outside.
+- Status: in progress. Step 1 is on `master`; step 2 is on branch `stockjena`, which builds on stock Jena
+  6.3.0 (§4). A spike against stock Jena 6.3.0 (`tools/stockjena-spike`, results in Appendix A) shows what
+  stock Jena does with a sequence term, and which of its failures BeakGraph can fix from outside.
 
 **Why.**
 
@@ -94,8 +95,12 @@ The spike defines the term on stock `Node_Ext` and runs it through stock Jena 6.
   `SeqTerms` while still on the fork, the tests' uses too, with `SeqTerms.gap` for `Node_SeqGap` and
   `SeqTerms.unnestExprs` for `OpUnnest`. Against stock Jena only `SeqTerms` and `InitBeakGraph` fail to
   compile. `InitBeakGraph` sets the fork's switch itself: Jena's start-up runs it, and `SeqTerms` starts
-  Jena as it initializes, so going through `SeqTerms` could deadlock two threads. Step 2 gives the switch
-  a home of its own that `InitBeakGraph` can set the same way.
+  Jena as it initializes, so going through `SeqTerms` could deadlock two threads. Step 2 (done) gave the
+  switch a home of its own, `RdfArraySwitch`, which depends on nothing and reads `jena.rdfarray` itself (off
+  when it is not set), so `SeqTerms` no longer starts Jena and `InitBeakGraph` no longer sets a default.
+- Step 2 (done) made the terms: `SeqNode`, `UndefNode` and `GapNode` (the fork's `Node_SeqGap`, already a
+  `Node_Ext`), package-private beside `SeqTerms`. They keep the fork's semantics exactly, hash constants
+  included (24 and 23); `SeqTermsTest` pins them.
 
 ### 2.2 Parsers (S2)
 
@@ -219,8 +224,8 @@ the copies show what is needed, and the plan does not depend on them.
 | Step | What | Size | Needs | Delivers |
 |---|---|---|---|---|
 | 1 | **Done 2026-12-18.** All sequence access through `SeqTerms` (88 calls in 26 files, `OpUnnest` in `ResultCache`; the tests' in 15 more), on the fork | S | — | no change in behaviour. Against stock 6.3.0 the main code fails to compile only in `SeqTerms` and `InitBeakGraph`, and the tests compile: the swap touches those two classes |
-| 2 | Branch `stockjena`: stock Jena 6.3.0 in `pom.xml`; `SeqNode`/`UndefNode`; the switch's state in BeakGraph (§2.1); the reader's lazy view, the writers' ingest, `NodeComparator` and `-verify` on them | M | 1 | stores built through the API, byte for byte as the fork's |
-| 3 | The readers (§2.2), registered when on | M | 2 | v7 stores from Turtle, TriG, N-Triples and N-Quads files, byte for byte as the fork's |
+| 2 | **Done 2026-12-18, branch `stockjena`.** Stock Jena 6.3.0 in `pom.xml`; `SeqNode`/`UndefNode`/`GapNode`; the switch's state in BeakGraph (§2.1); the reader's lazy view, the writers' ingest, `NodeComparator` and `-verify` on them | M | 1 | stores the fork wrote read the same on stock Jena: the 2026-12-18 corpus built by the fork with rdf-array on, four ways (plain, `-arrays`, `-arrays-only`, `-seqindex`; 2,264 stores each, 60 of them v8), gives the same quads in the same order (74,103, 586 of them with a sequence object; 74,114 and 597 with `-arrays-only`), every sequence is found again from a copy of it but in the 6 stores (3 with `-arrays-only`) where BG-465 stops the lookup on both builds, and `-verify -deep` gives the same verdicts. The writers cannot be compared yet: every engine reads its input through a Jena parser, and a parser of sequences is step 3 |
+| 3 | The readers (§2.2), registered when on | M | 2 | v7 and v8 stores from Turtle, TriG, N-Triples and N-Quads files, byte for byte as the fork's, on all six engines with `-arrays`, `-arrays-only` and `-seqindex` (the writers' check, moved here from step 2) |
 | 4 | The rewrite (§2.3), the `bg:` functions, `bg:members`, `bg:match` (§2.4) | L | 2 | the rdf-array contrib SPARQL suite over stores, as today (340 of 349) |
 | 5 | Order and comparison (§2.5) | S | 4 | `ORDER BY`, top N and `<` on sequences |
 | 6 | Output (§2.6): results writers, RDF writers, `-export` | M | 2 | the endpoint's answers in every format, and exports, byte for byte as the fork's |
@@ -229,7 +234,15 @@ the copies show what is needed, and the plan does not depend on them.
 | 9 | Conformance and parity (§5); retire the fork; docs (SPECIFICATIONS.md, INSTRUCTIONS.md, RDFARRY.md, TWOJENAS.md, CHANGELOG.md) | M | 8 | `master` builds from Maven Central |
 | 10 | Optional: propose the hooks of §3 to Apache Jena | S each | 9 | fewer copies |
 
-The branch is red from step 2 until step 4 delivers; steps 5-7 can go in any order after it.
+The branch is red from step 2 until step 4 delivers; steps 5-7 can go in any order after it. After step 2
+the main test run has 491 of 3,249 tests failing, and every one needs a later step: input with `( … )` or
+`undef` (step 3), SPARQL-array (step 4), sequences in query results and exports (step 6), CONSTRUCT
+(step 7). The `rdfarray-off` run passes except for its two tests that turn rdf-array on and parse
+sequences (step 3): the W3C RDF 1.2 and SPARQL 1.2 suites pass on stock Jena with rdf-array off.
+
+Found on the way, in `master` as much as here: a nested sequence that does not come from the store cannot
+always be looked up (`Recursive update`; TODO.md BG-465), and `-verify -deep` reports three sound stores of
+the corpus as failed because of it.
 
 **Lines, roughly.** Readers 1,500 (adapted). Rewrite 1,700 (ported from BeakGraph-rs). Functions,
 property functions and the term-level matcher 700. Results writers 1,200 (adapted). RDF writers 300, plus
@@ -330,4 +343,4 @@ the fork on the class path. Run with `mvn -q dependency:build-classpath -Dmdep.o
 | `StatementImpl` (Model API) | — | not available (§3) |
 | `IsoAlg`, `GraphMatcher` | — | a test helper |
 | `G`, `GraphList` (lists as sequences) | — | `ManifestLists` (tests), as now |
-| `RDFArray` (the switch) | — | registration in `InitBeakGraph` |
+| `RDFArray` (the switch) | — | `RdfArraySwitch` (step 2); registration in `InitBeakGraph` (step 8) |
