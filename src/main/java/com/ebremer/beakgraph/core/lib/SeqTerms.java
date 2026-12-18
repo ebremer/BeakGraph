@@ -31,6 +31,26 @@ public final class SeqTerms {
 
     private SeqTerms() {}
 
+    /**
+     * Whether rdf-array is on (the default): whether Turtle, TriG, N-Triples,
+     * N-Quads and SPARQL read {@code ( ... )} as a sequence, and a store may
+     * hold sequences. Off ({@code -rdfarray false}, or the system property
+     * {@code jena.rdfarray=false}), a collection is an {@code rdf:first} /
+     * {@code rdf:rest} list as in stock Jena, the rest of SPARQL-array's syntax
+     * is refused, a build refuses a sequence term, and every engine stamps its
+     * store format v6 (SPECIFICATIONS.md §4.1). The switch is the Jena fork's,
+     * {@link org.apache.jena.system.RDFArray}: global, and read by each parser
+     * and writer when it is made.
+     */
+    public static boolean enabled() {
+        return org.apache.jena.system.RDFArray.isEnabled();
+    }
+
+    /** Turns rdf-array on or off (see {@link #enabled()}). */
+    public static void setEnabled(boolean on) {
+        org.apache.jena.system.RDFArray.setEnabled(on);
+    }
+
     /** Whether {@code n} is a sequence. */
     public static boolean isSeq(Node n) {
         return n != null && n.isNodeSeq();
@@ -94,9 +114,16 @@ public final class SeqTerms {
      * order, at every depth, by kind, with the §9.5 guards - a slot is no
      * term and is skipped, and an element of any other kind, or nesting past
      * {@link #MAX_DEPTH}, is refused loudly. {@code seq} itself is not
-     * delivered: the caller holds it.
+     * delivered: the caller holds it. With rdf-array off ({@link #enabled()})
+     * the sequence itself is refused: such a store is stamped v6, which holds
+     * none.
      */
     public static void walk(Node seq, ElementVisitor visitor) {
+        if (!enabled()) {
+            String s = seq.toString();
+            throw new IllegalArgumentException("Unsupported with rdf-array off (-rdfarray false): an RDF-array sequence, "
+                    + (s.length() > 200 ? s.substring(0, 200) + " ..." : s));
+        }
         walk(seq, visitor, 0);
     }
 

@@ -172,6 +172,9 @@
           "name": "arraysOnly"
         },
         {
+          "name": "rdfArray"
+        },
+        {
           "name": "features"
         },
         {

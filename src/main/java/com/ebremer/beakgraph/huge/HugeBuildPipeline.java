@@ -660,9 +660,9 @@ public final class HugeBuildPipeline implements AutoCloseable {
         try (StreamingHdf5File hdf = StreamingHdf5.create(tmpH5, container)) {
             StreamingHdf5Group hdt = hdf.rootGroup().putGroup(Params.BG);
             hdt.putAttribute(Params.NUM_QUADS, parsedQuads);
-            // 8 when -arrays-only holds some sequence only in the arrays, else 7.
-            hdt.putAttribute(Params.FORMAT_VERSION_ATTR, (arraysSupport != null && arraysSupport.heldCount() > 0)
-                    ? Params.ARRAYS_ONLY_FORMAT_VERSION : Params.FORMAT_VERSION);
+            // 8 when -arrays-only holds some sequence only in the arrays, 6 with rdf-array off, else 7.
+            hdt.putAttribute(Params.FORMAT_VERSION_ATTR,
+                    Params.formatVersionToStamp(arraysSupport != null && arraysSupport.heldCount() > 0));
             StreamingHdf5Group dictionary = hdt.putGroup(Params.DICTIONARY);
             if (entitiesDict != null) entitiesDict.transferTo(dictionary);
             if (predicatesDict != null) predicatesDict.transferTo(dictionary);

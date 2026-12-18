@@ -112,6 +112,15 @@ public class Parameters {
                         + "(adds the urn:x-beakgraph:Spatial graph and grid-tile graphs)")
     public boolean spatial = false;
 
+    @Parameter(names = {"-rdfarray"}, arity = 1,
+            description = "true or false: RDF-array sequences on (the default, or what the system property "
+                        + "jena.rdfarray says) or off. Off, BeakGraph reads as if rdf-array did not exist: a Turtle, "
+                        + "TriG or SPARQL collection ( ... ) is an rdf:first/rdf:rest list and () is rdf:nil, "
+                        + "N-Triples and N-Quads refuse sequences, SPARQL refuses the rest of SPARQL-array (UNNEST, "
+                        + "SEQ, gaps, s[i] ...), and a build refuses a sequence term and stamps its store format "
+                        + "v6, which a v6 build reads. Not with -arrays, -arrays-only or -seqindex")
+    public Boolean rdfArray = null;
+
     @Parameter(names = {"-arrays"}, converter = BooleanConverter.class,
             description = "Also write the RDF-array sequences as native typed arrays under /.BG/arrays "
                         + "(format v7), which h5py, zarr-python, numpy, pandas and xarray read directly: numeric "

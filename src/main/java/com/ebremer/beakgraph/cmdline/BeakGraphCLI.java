@@ -135,6 +135,17 @@ public class BeakGraphCLI {
             jc.usage();
             return 0;
         }
+        if (params.rdfArray != null) {
+            // Before anything parses, writes or serves: Jena's parsers and
+            // writers read the switch when they are made.
+            com.ebremer.beakgraph.core.lib.SeqTerms.setEnabled(params.rdfArray);
+        }
+        if (!com.ebremer.beakgraph.core.lib.SeqTerms.enabled()
+                && (params.arrays || params.arraysOnly || params.seqindex)) {
+            System.err.println("Error: -arrays, -arrays-only and -seqindex need RDF-array sequences, "
+                    + "and rdf-array is off (-rdfarray false or jena.rdfarray=false).");
+            return 1;
+        }
         if (params.jsonLdRemote) {
             // Read per parse by RdfSources through JsonLdContexts.
             System.setProperty(com.ebremer.beakgraph.utils.JsonLdContexts.REMOTE_PROPERTY, "true");

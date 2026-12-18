@@ -95,6 +95,23 @@ public class Params {
     // then carries ARRAYS_ONLY. Only such a store is stamped 8, so a store
     // without them stays readable by a v7 build.
     public static final int ARRAYS_ONLY_FORMAT_VERSION = 8;
+    //
+    // v6 again with rdf-array off (-rdfarray false, SeqTerms.enabled()): a build
+    // then refuses every sequence (SeqTerms.walk), so its store has v6's shape,
+    // and it is stamped 6 so that a v6 build reads it.
+    public static final int NO_RDF_ARRAY_FORMAT_VERSION = 6;
+
+    /**
+     * The format version a writer stamps (SPECIFICATIONS.md §4.1): 6 with
+     * rdf-array off; else 8 when {@code -arrays-only} holds some sequence only
+     * in /.BG/arrays ({@code heldOnlyInArrays}), and 7 otherwise.
+     */
+    public static int formatVersionToStamp(boolean heldOnlyInArrays) {
+        if (!com.ebremer.beakgraph.core.lib.SeqTerms.enabled()) {
+            return NO_RDF_ARRAY_FORMAT_VERSION;
+        }
+        return heldOnlyInArrays ? ARRAYS_ONLY_FORMAT_VERSION : FORMAT_VERSION;
+    }
     /** The newest format this build reads. */
     public static final int MAX_FORMAT_VERSION = ARRAYS_ONLY_FORMAT_VERSION;
     /**

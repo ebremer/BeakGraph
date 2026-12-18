@@ -117,8 +117,7 @@ public class ParallelPositionalDictionaryWriter implements AutoCloseable {
         this.arraysOptions = builder.getArrays();
         this.sequenceArrays = com.ebremer.beakgraph.hdf5.writers.SequenceArrays.of(arraysOptions, literalsdict,
                 maxEntityId, builder);
-        this.formatVersion = builder.getPackedOnly().isEmpty()
-                ? com.ebremer.beakgraph.Params.FORMAT_VERSION : com.ebremer.beakgraph.Params.ARRAYS_ONLY_FORMAT_VERSION;
+        this.formatVersion = com.ebremer.beakgraph.Params.formatVersionToStamp(!builder.getPackedOnly().isEmpty());
         // -seqindex: the element index after the sequences, as method 0 writes it.
         com.ebremer.beakgraph.hdf5.writers.SequenceIndex.enable(builder.getSequenceIndex(), literalsdict);
 

@@ -6,6 +6,37 @@ brought and what a reader must rebuild.
 
 ## Unreleased, branch `rdfarray` - format v7 (2026-11)
 
+* **rdf-array can be turned off: `-rdfarray false`** (or the system property `jena.rdfarray=false`;
+  `SeqTerms.setEnabled(false)` in a program). Off, BeakGraph reads RDF and SPARQL as a build without
+  rdf-array does, and writes stores such a build opens. On, the default, nothing changes.
+  - **The switch is the Jena fork's** (`rdf-array` 34e1b4eefb: `org.apache.jena.system.RDFArray`, its
+    `doc/rdf-array.md`, "The switch"). Off:
+    - Turtle and TriG read a collection as stock Jena 6.3.0's `rdf:first`/`rdf:rest` list, its blank
+      nodes made and its triples emitted in stock's order, and `()` as `rdf:nil`;
+    - N-Triples and N-Quads refuse `(`;
+    - SPARQL reads a collection as a list too, in patterns, templates and data, and refuses the rest of
+      SPARQL-array (gaps, `undef` in a collection, `UNNEST`, `isSEQ`, `SEQLEN`, `SEQ`, `s[i]`, slices,
+      `IN ?seq`);
+    - the pretty Turtle writer abbreviates lists as `( … )` and `rdf:nil` as `()` again.
+  - **Stores.** Off, every engine refuses a sequence term (`SeqTerms.walk`) and stamps its store format
+    **6** (`Params.formatVersionToStamp`; SPECIFICATIONS.md §4.1), so that a v6 build opens it.
+    `-arrays`, `-arrays-only` and `-seqindex` are refused with it.
+  - **Reading is unchanged.** A v7 or v8 store, sequences included, reads with the switch off; only a
+    query can no longer spell a sequence.
+  - **Tests.** `RdfArraySwitchTest`: every engine, off, stores Jena's lists, stamps v6 and answers list
+    patterns; SPARQL-array is refused; a sequence term is refused at ingest; on, sequences and v7 as
+    before. `RdfArraySwitchCliTest`: `-rdfarray false` and `true`, and the refused array options.
+  - **Checked against `master`** (0.20.0 on stock Jena 6.2.0, 2026-12-18):
+    - 3,236 Turtle, TriG, N-Triples and N-Quads test files (the W3C and rdf-array suites here, and
+      Jena's own test data), each converted with `-method 0`: the 2,194 stores built with
+      `-rdfarray false` are byte-identical to `master`'s. `master` also builds 8 that this build
+      refuses: Jena's tests of the nesting limit of 500 that Jena 6.3.0 added and 6.2.0 lacks.
+    - A TriG file of lists in every position (nested, empty, as subjects, in named graphs, holding
+      blank nodes and triple terms): the same bytes on all six engines, and `master`'s
+      `-verify -deep` passes each store (format v6).
+    - The whole suite passes with rdf-array on. With it off, only the tests that need sequences fail;
+      the W3C RDF 1.2 and SPARQL 1.2 suites pass both ways.
+
 * **Format v7: RDF-array sequences and their empty slots** (SPECIFICATIONS.md §7.6b; RDFARRY.md
   step 3).
   - **What is stored.** A sequence `( 1 undef ( 2 ) )` is a row of the literals section,

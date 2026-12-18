@@ -107,9 +107,9 @@ public class UltraHDF5Writer implements BeakGraphWriter {
                 try (WritableStore hdfFile = WritableStore.create(tmp, container)) {
                     final WritableGroup hdt = hdfFile.putGroup(builder.getName());
                     hdt.putAttribute(Params.NUM_QUADS, ingest.getNumberOfQuads());
-                    // 8 when -arrays-only stores some sequence only as an array, else 7.
-                    hdt.putAttribute(Params.FORMAT_VERSION_ATTR, ingest.getPackedOnly().isEmpty()
-                            ? Params.FORMAT_VERSION : Params.ARRAYS_ONLY_FORMAT_VERSION);
+                    // 8 when -arrays-only stores some sequence only as an array, 6 with rdf-array off, else 7.
+                    hdt.putAttribute(Params.FORMAT_VERSION_ATTR,
+                            Params.formatVersionToStamp(!ingest.getPackedOnly().isEmpty()));
                     dict.add(hdt);
                     indexes[0].add(hdt);
                     indexes[1].add(hdt);

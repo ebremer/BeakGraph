@@ -747,6 +747,11 @@ double, and the three are different terms.
 `Params.FORMAT_VERSION` becomes 7. A store without sequences is shape-identical to v6, though stamped 7,
 which is the rule triple terms set in v5.
 
+**rdf-array off (added 2026-12-18).** `-rdfarray false`, or `jena.rdfarray=false`, turns the fork's
+syntax off (its `org.apache.jena.system.RDFArray`): collections are `rdf:first`/`rdf:rest` lists again in
+Turtle, TriG and SPARQL, and the rest of SPARQL-array is refused. A build then refuses a sequence term
+and stamps its store 6, which v6 builds read (SPECIFICATIONS.md §4.1). CHANGELOG.md has the details.
+
 ---
 
 ## 4. The plan, step by step
@@ -829,6 +834,10 @@ which is the rule triple terms set in v5.
   - jena-core: all 10,181 tests pass. jena-arq: 89 of 12,322 fail, and only in the two known kinds
     (ladder-dependent tests, writers without a sequence spelling); the fork's `doc/rdf-array.md` lists
     them.
+  - **Corrected 2026-12-18:** the 12,322 left out jena-arq's manifest-driven suites (`Scripts_SPARQL`,
+    `Scripts_ARQ`, `Scripts_RefEngine` and others, about 4,900 tests). Their manifests list their tests
+    in Turtle collections, which read as sequences with rdf-array on, so the manifest reader found
+    none to run. With rdf-array off they run and pass (the fork's `doc/rdf-array.md`, "Status").
 - BeakGraph's whole existing test suite and the W3C RDF 1.2 / SPARQL 1.2 suites pass unchanged on the
   forked Jena. Nothing in a sequence-free store may change.
   - **Met, except two RDF 1.2 documents that put a collection in the subject position.** They are now
