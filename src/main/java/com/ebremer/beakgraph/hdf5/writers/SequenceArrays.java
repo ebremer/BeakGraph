@@ -1,6 +1,7 @@
 package com.ebremer.beakgraph.hdf5.writers;
 
 import com.ebremer.beakgraph.Params;
+import com.ebremer.beakgraph.core.lib.SeqTerms;
 import com.ebremer.beakgraph.hdf5.WritableGroup;
 import com.ebremer.beakgraph.store.TypedArray;
 import java.util.ArrayList;
@@ -161,7 +162,7 @@ public final class SequenceArrays {
      * is the classification's own.
      */
     public static boolean packsAsNumbers(Node seq, int minLeaves) {
-        return seq.isNodeSeq() && probe(0, seq, minLeaves) != null;
+        return SeqTerms.isSeq(seq) && probe(0, seq, minLeaves) != null;
     }
 
     /** A packable leaf datatype: its array type, its name in class names, and the XSD datatype it rebuilds. */
@@ -270,10 +271,10 @@ public final class SequenceArrays {
 
     /** The rectangular shape of {@code n} ({@code []} for a leaf or a slot), or null when a level is ragged. */
     private static int[] shapeOf(Node n) {
-        if (!n.isNodeSeq()) {
+        if (!SeqTerms.isSeq(n)) {
             return new int[0];
         }
-        List<Node> el = n.getSeq();
+        List<Node> el = SeqTerms.elements(n);
         int[] inner = null;
         for (Node e : el) {
             int[] s = shapeOf(e);
@@ -297,15 +298,15 @@ public final class SequenceArrays {
     }
 
     private static boolean flatten(Node n, Object[] leaves, int[] at, Leaf[] leaf) {
-        if (n.isNodeSeq()) {
-            for (Node e : n.getSeq()) {
+        if (SeqTerms.isSeq(n)) {
+            for (Node e : SeqTerms.elements(n)) {
                 if (!flatten(e, leaves, at, leaf)) {
                     return false;
                 }
             }
             return true;
         }
-        if (n.isNodeUndef()) {
+        if (SeqTerms.isUndef(n)) {
             leaves[at[0]++] = null;
             return true;
         }
@@ -552,7 +553,7 @@ public final class SequenceArrays {
     public static SequenceArrays classify(List<Node> literals, long maxEntityId, java.util.function.Predicate<Node> topLevel,
                                           Options options) {
         int first = literals.size();
-        while (first > 0 && literals.get(first - 1).isNodeSeq()) {
+        while (first > 0 && SeqTerms.isSeq(literals.get(first - 1))) {
             first--;
         }
         int numSequences = literals.size() - first;

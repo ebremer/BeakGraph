@@ -1,5 +1,6 @@
 package com.ebremer.beakgraph.hdf5.writers;
 
+import com.ebremer.beakgraph.core.lib.SeqTerms;
 import java.util.Comparator;
 import com.ebremer.beakgraph.Params;
 import com.ebremer.beakgraph.core.DictionaryWriter;
@@ -148,8 +149,8 @@ public class MultiTypeDictionaryWriter implements DictionaryWriter, Dictionary, 
         if (wantSequences) {
             long elementTotal = 0;
             for (Node n : sorted) {
-                if (n.isNodeSeq() && !packedOnly.contains(n)) {
-                    elementTotal += n.getSeq().size();
+                if (SeqTerms.isSeq(n) && !packedOnly.contains(n)) {
+                    elementTotal += SeqTerms.elements(n).size();
                 }
             }
             int startsWidth = 1 + MinBits(elementTotal);
@@ -353,7 +354,7 @@ public class MultiTypeDictionaryWriter implements DictionaryWriter, Dictionary, 
 
     @Override
     public long locate(Node element) {
-        if (element.isNodeSeq() && sequencePositions != null) {
+        if (SeqTerms.isSeq(element) && sequencePositions != null) {
             Integer pos = sequencePositions.get(element);
             return (pos == null) ? -1 : pos + 1;
         }
@@ -371,7 +372,7 @@ public class MultiTypeDictionaryWriter implements DictionaryWriter, Dictionary, 
 
     private static java.util.HashMap<Node, Integer> sequencePositions(List<Node> sorted) {
         int first = sorted.size();
-        while (first > 0 && sorted.get(first - 1).isNodeSeq()) {
+        while (first > 0 && SeqTerms.isSeq(sorted.get(first - 1))) {
             first--;   // sequences rank last (SPECIFICATIONS.md 6.1)
         }
         if (first == sorted.size()) {

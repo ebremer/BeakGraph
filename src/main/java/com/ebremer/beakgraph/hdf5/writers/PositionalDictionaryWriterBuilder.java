@@ -513,7 +513,7 @@ public class PositionalDictionaryWriterBuilder {
             registerLiteral(o);
         } else if (o.isTripleTerm()) {
             registerTripleTerm(o);
-        } else if (o.isNodeSeq()) {
+        } else if (SeqTerms.isSeq(o)) {
             if (arrays != null && arrays.only()) {
                 registerObjectSequence(o, newObject);
             } else {
@@ -619,7 +619,7 @@ public class PositionalDictionaryWriterBuilder {
                             registerLiteral(n);
                         } else if (n.isBlank() || n.isURI()) {
                             registerEntity(n);
-                        } else if (n.isNodeSeq()) {
+                        } else if (SeqTerms.isSeq(n)) {
                             // An open question of rdf-array's (#5), refused as
                             // jena-array refuses it (SPECIFICATIONS.md §9.5).
                             throw new IllegalStateException(
@@ -827,7 +827,7 @@ public class PositionalDictionaryWriterBuilder {
     protected final Set<Node> splitPacked(Iterable<Node> objects, Quad[] allQuads) {
         Set<Node> candidates = new HashSet<>();
         for (Node o : objects) {
-            if (o.isNodeSeq() && SequenceArrays.packsAsNumbers(o, arrays.minLeaves())) {
+            if (SeqTerms.isSeq(o) && SequenceArrays.packsAsNumbers(o, arrays.minLeaves())) {
                 candidates.add(o);
             }
         }
@@ -860,11 +860,11 @@ public class PositionalDictionaryWriterBuilder {
 
     /** Whether a leaf or inner sequence of {@code seq}, at any depth, is in {@code kept}. */
     private static boolean holdsKept(Node seq, Set<Node> kept) {
-        for (Node e : seq.getSeq()) {
-            if (e.isNodeUndef()) {
+        for (Node e : SeqTerms.elements(seq)) {
+            if (SeqTerms.isUndef(e)) {
                 continue;
             }
-            if (kept.contains(e) || (e.isNodeSeq() && holdsKept(e, kept))) {
+            if (kept.contains(e) || (SeqTerms.isSeq(e) && holdsKept(e, kept))) {
                 return true;
             }
         }
@@ -880,7 +880,7 @@ public class PositionalDictionaryWriterBuilder {
             kept.add(o);
         } else if (o.isTripleTerm()) {
             keepTripleTerm(o, kept);
-        } else if (o.isNodeSeq()) {
+        } else if (SeqTerms.isSeq(o)) {
             kept.add(o);
             if (!candidates.contains(o)) {
                 keepElements(o, kept, walked, nested);

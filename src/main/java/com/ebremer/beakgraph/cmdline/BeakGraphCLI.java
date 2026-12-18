@@ -5,6 +5,7 @@ import com.beust.jcommander.ParameterException;
 import com.ebremer.beakgraph.Params;
 import com.ebremer.beakgraph.core.fuseki.SPARQLEndPoint;
 import com.ebremer.beakgraph.core.BeakGraphWriter;
+import com.ebremer.beakgraph.core.lib.SeqTerms;
 import com.ebremer.beakgraph.hdf5.writers.HDF5Writer;
 import com.ebremer.beakgraph.hdf5.writers.parallel.ParallelHDF5Writer;
 import com.ebremer.beakgraph.hdf5.writers.hugeUltra.HugeUltraHDF5Writer;
@@ -140,9 +141,9 @@ public class BeakGraphCLI {
             // writers read the switch when they are made. Without the flag the
             // switch is BeakGraph's default, off (InitBeakGraph), or what the
             // system property jena.rdfarray says.
-            com.ebremer.beakgraph.core.lib.SeqTerms.setEnabled(params.rdfArray);
+            SeqTerms.setEnabled(params.rdfArray);
         }
-        if (!com.ebremer.beakgraph.core.lib.SeqTerms.enabled()
+        if (!SeqTerms.enabled()
                 && (params.arrays || params.arraysOnly || params.seqindex)) {
             System.err.println("Error: -arrays, -arrays-only and -seqindex need RDF-array sequences, "
                     + "and rdf-array is off (the default): add -rdfarray true.");
@@ -644,7 +645,7 @@ public class BeakGraphCLI {
                         throw new IllegalArgumentException("JSON-LD cannot represent RDF 1.2 triple terms ("
                                 + h5.getName() + " holds " + q.getObject() + "); export as NT, NQ, TTL or TRIG instead");
                     }
-                    if (q.getObject().isNodeSeq()) {
+                    if (SeqTerms.isSeq(q.getObject())) {
                         // Nor RDF-array sequences: jena-array maps none to @list.
                         throw new IllegalArgumentException("JSON-LD cannot represent RDF-array sequences ("
                                 + h5.getName() + " holds " + q.getObject() + "); export as NT, NQ, TTL or TRIG instead");

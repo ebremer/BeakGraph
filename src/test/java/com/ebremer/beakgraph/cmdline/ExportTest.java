@@ -1,6 +1,7 @@
 package com.ebremer.beakgraph.cmdline;
 
 import org.junit.jupiter.api.parallel.Isolated;
+import com.ebremer.beakgraph.core.lib.SeqTerms;
 import com.ebremer.beakgraph.hdf5.writers.HDF5Writer;
 import java.io.File;
 import java.io.InputStream;
@@ -403,7 +404,7 @@ class ExportTest {
         String nt = Files.readString(dir.resolve("relseq.nt"));
         assertTrue(nt.contains("( <http://host/data/img.png> )"), nt);
         assertTrue(nt.contains("<http://host/data/x.png> )>>"), nt);
-        assertEquals("img.png", BeakGraphCLI.relativeReference(org.apache.jena.graph.NodeFactory.createSeqNode(
+        assertEquals("img.png", BeakGraphCLI.relativeReference(SeqTerms.create(
                 java.util.List.of(org.apache.jena.graph.NodeFactory.createURI("img.png")))));
     }
 

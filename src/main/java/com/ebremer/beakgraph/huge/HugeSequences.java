@@ -1,5 +1,6 @@
 package com.ebremer.beakgraph.huge;
 
+import com.ebremer.beakgraph.core.lib.SeqTerms;
 import com.ebremer.beakgraph.huge.HugeRecords.IdQuad;
 import com.ebremer.beakgraph.huge.HugeRecords.RowId;
 import com.ebremer.beakgraph.huge.HugeRecords.TermRow;
@@ -68,10 +69,10 @@ final class HugeSequences implements AutoCloseable {
             starts.writeLong(elements);   // -arrays-only: held only in the arrays, an empty range
             return k;
         }
-        List<Node> el = seq.getSeq();
+        List<Node> el = SeqTerms.elements(seq);
         for (int i = 0; i < el.size(); i++) {
             Node e = el.get(i);
-            if (e.isNodeUndef()) {
+            if (SeqTerms.isUndef(e)) {
                 slots++;
             } else {
                 refs.add(new TermRow(e, elements + i));
@@ -145,7 +146,7 @@ final class HugeSequences implements AutoCloseable {
             while (refStream.hasNext()) {
                 TermRow ref = refStream.next();
                 Node term = ref.term();
-                long id = (term.isLiteral() || term.isTripleTerm() || term.isNodeSeq())
+                long id = (term.isLiteral() || term.isTripleTerm() || SeqTerms.isSeq(term))
                         ? litCur.locate(ref.key(), "sequence element") + numEntities
                         : entCur.locate(ref.key(), "sequence element");
                 resolved.add(new RowId(ref.row(), id));

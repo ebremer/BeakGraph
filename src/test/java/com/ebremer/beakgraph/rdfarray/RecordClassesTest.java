@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.ebremer.beakgraph.BG;
 import com.ebremer.beakgraph.core.BeakGraph;
+import com.ebremer.beakgraph.core.lib.SeqTerms;
 import com.ebremer.beakgraph.hdf5.readers.PositionalDictionaryReader;
 import com.ebremer.beakgraph.hdf5.writers.HDF5Writer;
 import com.ebremer.beakgraph.hdf5.writers.SequenceArrays;
@@ -165,10 +166,10 @@ class RecordClassesTest {
             long[] nameSeq = (long[]) names.typedArray("seq").values();
             long[] starts = (long[]) names.typedArray("starts").values();
             for (int r = 0; r < 2; r++) {
-                List<Node> el = dict.getObjects().extract(nameSeq[r]).getSeq();
+                List<Node> el = SeqTerms.elements(dict.getObjects().extract(nameSeq[r]));
                 for (int j = 0; j < el.size(); j++) {
                     int at = (int) starts[r] + j;
-                    if (el.get(j).isNodeUndef()) {
+                    if (SeqTerms.isUndef(el.get(j))) {
                         assertTrue(slot[at]);
                         assertEquals("", lex[at]);
                     } else {

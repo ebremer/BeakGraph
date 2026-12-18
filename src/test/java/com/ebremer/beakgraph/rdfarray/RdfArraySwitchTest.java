@@ -102,7 +102,7 @@ class RdfArraySwitchTest {
             DatasetGraph expected = RDFParser.fromString(TTL, Lang.TURTLE).toDatasetGraph();
             DatasetGraph got = stored(bg);
             assertEquals(expected.getDefaultGraph().size(), got.getDefaultGraph().size(), engine.name());
-            assertTrue(got.stream().noneMatch(q -> q.getObject().isNodeSeq() || q.getSubject().isNodeSeq()));
+            assertTrue(got.stream().noneMatch(q -> SeqTerms.isSeq(q.getObject()) || SeqTerms.isSeq(q.getSubject())));
             assertTrue(IsoMatcher.isomorphic(expected, got), engine.name() + ": the stored lists are not Jena's");
 
             // The query's collections are lists of cells too, and () is rdf:nil.
@@ -138,7 +138,7 @@ class RdfArraySwitchTest {
         File store = build(WriterEngines.selected(), TTL.replace("( :x :y ) :p :o .\n", ""));
         try (BeakGraph bg = BG.getBeakGraph(store)) {
             assertEquals(7, ((HDF5Reader) bg.getReader()).getFormatVersion());
-            assertTrue(stored(bg).stream().anyMatch(q -> q.getObject().isNodeSeq()));
+            assertTrue(stored(bg).stream().anyMatch(q -> SeqTerms.isSeq(q.getObject())));
             assertTrue(ask(bg, "ASK { :a :list ( 1 ... ) }"));
         }
     }

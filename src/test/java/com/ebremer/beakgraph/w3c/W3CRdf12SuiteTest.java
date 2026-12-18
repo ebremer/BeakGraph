@@ -1,5 +1,6 @@
 package com.ebremer.beakgraph.w3c;
 
+import com.ebremer.beakgraph.core.lib.SeqTerms;
 import java.nio.file.Files;
 import java.io.OutputStream;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -223,7 +224,7 @@ class W3CRdf12SuiteTest {
     }
 
     private static boolean holdsSequence(Node n) {
-        if (n.isNodeSeq()) {
+        if (SeqTerms.isSeq(n)) {
             return true;
         }
         if (n.isTripleTerm()) {

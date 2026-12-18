@@ -168,7 +168,7 @@ public class NodeComparator implements Comparator<Node> {
         // prefix first. Since the object space is sorted by this order and a
         // stored slot is 0, two stored sequences compare as their element-id
         // arrays do, which is what lets a reader locate one on ids.
-        if (n1.isNodeSeq() && n2.isNodeSeq()) {
+        if (SeqTerms.isSeq(n1) && SeqTerms.isSeq(n2)) {
             return compareSequences(n1, n2);
         }
 
@@ -233,15 +233,15 @@ public class NodeComparator implements Comparator<Node> {
 
     /** Two sequences, element by element (see {@link #compare}). */
     private int compareSequences(Node n1, Node n2) {
-        java.util.List<Node> a = n1.getSeq();
-        java.util.List<Node> b = n2.getSeq();
+        java.util.List<Node> a = SeqTerms.elements(n1);
+        java.util.List<Node> b = SeqTerms.elements(n2);
         int size1 = a.size();
         int size2 = b.size();
         for (int i = 0, n = Math.min(size1, size2); i < n; i++) {
             Node e1 = a.get(i);
             Node e2 = b.get(i);
-            boolean slot1 = e1.isNodeUndef();
-            boolean slot2 = e2.isNodeUndef();
+            boolean slot1 = SeqTerms.isUndef(e1);
+            boolean slot2 = SeqTerms.isUndef(e2);
             if (slot1 || slot2) {
                 if (slot1 && slot2) {
                     continue;
@@ -579,7 +579,7 @@ public class NodeComparator implements Comparator<Node> {
         if (n.isURI()) return 2;
         if (n.isLiteral()) return 3;
         if (n.isTripleTerm()) return 4;
-        if (n.isNodeSeq()) return 5;
+        if (SeqTerms.isSeq(n)) return 5;
         throw new IllegalArgumentException("Not an RDF term (blank node, IRI, literal, triple term or sequence): " + n);
     }
 

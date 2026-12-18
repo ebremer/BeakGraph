@@ -1,6 +1,7 @@
 package com.ebremer.beakgraph.huge;
 
 import com.ebremer.beakgraph.core.lib.NodeComparator;
+import com.ebremer.beakgraph.core.lib.SeqTerms;
 import com.ebremer.beakgraph.core.lib.TermKey;
 import java.io.DataInput;
 import java.io.DataOutput;
@@ -94,11 +95,11 @@ public final class HugeRecords {
             Triple t = n.getTriple();
             return 64 + estimateBytes(t.getSubject()) + estimateBytes(t.getPredicate()) + estimateBytes(t.getObject());
         }
-        if (n.isNodeSeq()) {
+        if (SeqTerms.isSeq(n)) {
             // The node, its element array, and each element (a slot is shared).
-            long b = 64 + 16 + 8L * n.getSeq().size();
-            for (Node e : n.getSeq()) {
-                if (!e.isNodeUndef()) {
+            long b = 64 + 16 + 8L * SeqTerms.elements(n).size();
+            for (Node e : SeqTerms.elements(n)) {
+                if (!SeqTerms.isUndef(e)) {
                     b += estimateBytes(e);
                 }
             }

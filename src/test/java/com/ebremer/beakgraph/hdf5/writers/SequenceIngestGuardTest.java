@@ -102,7 +102,7 @@ class SequenceIngestGuardTest {
         Node two = NodeFactory.createLiteralByValue(2);
         Node mapped = CompoundTerms.map(seq, n -> n.equals(rel) ? two : n);
         assertEquals(SeqTerms.create(List.of(ONE, SeqTerms.UNDEF, SeqTerms.create(List.of(two)))), mapped);
-        assertSame(SeqTerms.UNDEF, mapped.getSeq().get(1));
+        assertSame(SeqTerms.UNDEF, SeqTerms.elements(mapped).get(1));
     }
 
     /** A sequence of {@code levels} nested levels: ( ( ... ( ) ... ) ). */

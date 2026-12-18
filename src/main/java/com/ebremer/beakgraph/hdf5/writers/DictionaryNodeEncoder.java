@@ -1,6 +1,7 @@
 package com.ebremer.beakgraph.hdf5.writers;
 
 import com.ebremer.beakgraph.core.lib.DataType;
+import com.ebremer.beakgraph.core.lib.SeqTerms;
 import com.ebremer.beakgraph.hdf5.DictionarySinks.LongSink;
 import com.ebremer.beakgraph.hdf5.DictionarySinks.RealSink;
 import com.ebremer.beakgraph.hdf5.DictionarySinks.StringSink;
@@ -265,7 +266,7 @@ public final class DictionaryNodeEncoder {
             offsets.writeLong(offset);
             datatypes.writeInteger(DataType.TRIPLE_TERM.ordinal());
             perNodeZeros();
-        } else if (node.isNodeSeq()) {
+        } else if (SeqTerms.isSeq(node)) {
             if (sequences == null) {
                 // As for triple terms: the stats pass never counted it, or this
                 // engine does not store sequences yet.

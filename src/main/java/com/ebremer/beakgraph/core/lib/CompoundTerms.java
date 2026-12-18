@@ -21,7 +21,7 @@ public final class CompoundTerms {
 
     /** Whether {@code n} is made of other terms: a triple term or a sequence. */
     public static boolean isCompound(Node n) {
-        return n != null && (n.isTripleTerm() || n.isNodeSeq());
+        return n != null && (n.isTripleTerm() || SeqTerms.isSeq(n));
     }
 
     /**
@@ -54,14 +54,14 @@ public final class CompoundTerms {
             }
             return NodeFactory.createTripleTerm(s2, p2, o2);
         }
-        if (n.isNodeSeq()) {
+        if (SeqTerms.isSeq(n)) {
             requireDepth(n, depth);
-            List<Node> elements = n.getSeq();
+            List<Node> elements = SeqTerms.elements(n);
             Node[] changed = null;
             for (int i = 0, size = elements.size(); i < size; i++) {
                 Node e = elements.get(i);
                 Node e2;
-                if (e.isNodeUndef()) {
+                if (SeqTerms.isUndef(e)) {
                     e2 = e;
                 } else if (isCompound(e)) {
                     e2 = map(e, f, depth + 1);

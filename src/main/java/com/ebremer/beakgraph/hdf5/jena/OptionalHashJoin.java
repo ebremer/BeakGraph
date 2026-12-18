@@ -2,6 +2,7 @@ package com.ebremer.beakgraph.hdf5.jena;
 
 import com.ebremer.beakgraph.core.BeakGraph;
 import com.ebremer.beakgraph.core.NodeTable;
+import com.ebremer.beakgraph.core.lib.SeqTerms;
 import com.ebremer.beakgraph.hdf5.readers.HDF5Reader;
 import com.ebremer.beakgraph.hdf5.readers.IndexCounts;
 import java.util.ArrayDeque;
@@ -169,7 +170,7 @@ public final class OptionalHashJoin {
                 // Bound in an object position: an entity shares its id with the subject position, but a
                 // literal is never a subject, and a triple term goes Jena's way.
                 Node term = row.get(s);
-                if (term.isLiteral() || term.isNodeSeq()) {
+                if (term.isLiteral() || SeqTerms.isSeq(term)) {
                     // Nor is a sequence (rdf-array forbids it there).
                     out.add(row);
                     return;

@@ -75,7 +75,7 @@ class RdfArraySwitchCliTest {
 
     private static boolean holdsSequence(Path store) throws Exception {
         try (BeakGraph bg = BG.getBeakGraph(store.toFile())) {
-            return bg.getDataset().asDatasetGraph().stream().anyMatch(q -> q.getObject().isNodeSeq());
+            return bg.getDataset().asDatasetGraph().stream().anyMatch(q -> SeqTerms.isSeq(q.getObject()));
         }
     }
 

@@ -1,5 +1,6 @@
 package com.ebremer.beakgraph.hdf5.writers;
 
+import com.ebremer.beakgraph.core.lib.SeqTerms;
 import java.util.function.ToLongFunction;
 import org.apache.jena.graph.Node;
 
@@ -42,7 +43,7 @@ public final class DictionaryIds {
 
     /** Whether an object of this kind is a row of the literals section: a literal, a triple term or a sequence. */
     public static boolean inLiteralsSection(Node element) {
-        return element.isLiteral() || element.isTripleTerm() || element.isNodeSeq();
+        return element.isLiteral() || element.isTripleTerm() || SeqTerms.isSeq(element);
     }
 
     /**
@@ -54,11 +55,11 @@ public final class DictionaryIds {
      */
     public static long[] encodeSequence(Node seq, ToLongFunction<Node> entityId,
                                         ToLongFunction<Node> ownSectionRank, long maxEntityId) {
-        java.util.List<Node> elements = seq.getSeq();
+        java.util.List<Node> elements = SeqTerms.elements(seq);
         long[] ids = new long[elements.size()];
         for (int i = 0; i < ids.length; i++) {
             Node e = elements.get(i);
-            if (e.isNodeUndef()) {
+            if (SeqTerms.isUndef(e)) {
                 continue;   // 0: a slot
             }
             long id = objectId(e, ownSectionRank, entityId, maxEntityId);

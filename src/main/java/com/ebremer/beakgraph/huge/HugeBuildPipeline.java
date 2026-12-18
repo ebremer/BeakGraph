@@ -6,6 +6,7 @@ import com.ebremer.beakgraph.Params;
 import com.ebremer.beakgraph.core.fuseki.BGVoIDSD;
 import com.ebremer.beakgraph.core.lib.CdtTerms;
 import com.ebremer.beakgraph.core.lib.NodeSorter;
+import com.ebremer.beakgraph.core.lib.SeqTerms;
 import com.ebremer.beakgraph.core.lib.Stats;
 import com.ebremer.beakgraph.core.lib.TermKey;
 import com.ebremer.beakgraph.core.lib.TripleTerms;
@@ -840,7 +841,7 @@ public final class HugeBuildPipeline implements AutoCloseable {
             collectLiteralStats(o);
         } else if (o.isTripleTerm()) {
             collectTripleTerm(o);
-        } else if (o.isNodeSeq()) {
+        } else if (SeqTerms.isSeq(o)) {
             collectSequence(o, rows);   // the row this quad is about to take
         } else {
             countEntityKind(o, "object");
@@ -878,7 +879,7 @@ public final class HugeBuildPipeline implements AutoCloseable {
         } else {
             // Same guard as ProcessQuad: an unstorable node kind aborts the build.
             throw new IllegalStateException("Unexpected " + position + " node type"
-                    + com.ebremer.beakgraph.core.lib.SeqTerms.positionNote(n) + ": " + n);
+                    + SeqTerms.positionNote(n) + ": " + n);
         }
     }
 
@@ -922,7 +923,7 @@ public final class HugeBuildPipeline implements AutoCloseable {
                                 if (n.isLiteral()) {
                                     collectLiteralStats(n);
                                     iLitSorter.add(new TermRow(n, 0));
-                                } else if (n.isNodeSeq()) {
+                                } else if (SeqTerms.isSeq(n)) {
                                     throw new IllegalStateException(
                                             "Unexpected triple-term object: a sequence inside a triple term is not stored: "
                                             + n + " in " + tt);
@@ -980,7 +981,7 @@ public final class HugeBuildPipeline implements AutoCloseable {
         }
         stats.numSequences++;
         try {
-            com.ebremer.beakgraph.core.lib.SeqTerms.walk(seq, new com.ebremer.beakgraph.core.lib.SeqTerms.ElementVisitor() {
+            SeqTerms.walk(seq, new SeqTerms.ElementVisitor() {
                 @Override
                 public void literal(Node n) {
                     collectLiteralStats(n);
@@ -1021,7 +1022,7 @@ public final class HugeBuildPipeline implements AutoCloseable {
             packedSorter = track(provider.termSorter(workDir, "pcol-packed"));
         }
         try {
-            com.ebremer.beakgraph.core.lib.SeqTerms.walk(seq, new com.ebremer.beakgraph.core.lib.SeqTerms.ElementVisitor() {
+            SeqTerms.walk(seq, new SeqTerms.ElementVisitor() {
                 @Override
                 public void literal(Node n) {
                     spill(packedSorter, n, row);
@@ -1445,7 +1446,7 @@ public final class HugeBuildPipeline implements AutoCloseable {
                 }
                 if (!same) {
                     Node term = key.node();
-                    sequence = term.isNodeSeq();
+                    sequence = SeqTerms.isSeq(term);
                     if (sequence) {
                         sequences++;
                     }

@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.ebremer.beakgraph.BG;
 import com.ebremer.beakgraph.core.BeakGraph;
+import com.ebremer.beakgraph.core.lib.SeqTerms;
 import com.ebremer.beakgraph.hdf5.readers.PositionalDictionaryReader;
 import com.ebremer.beakgraph.hdf5.writers.HDF5Writer;
 import com.ebremer.beakgraph.hdf5.writers.SequenceArrays;
@@ -57,9 +58,9 @@ class PackedReadsTest {
     private static void assertSameTerm(Node expected, Node actual, String where) {
         assertEquals(expected, actual, where);
         assertEquals(expected.hashCode(), actual.hashCode(), where);
-        if (expected.isNodeSeq()) {
-            List<Node> e = expected.getSeq();
-            List<Node> a = actual.getSeq();
+        if (SeqTerms.isSeq(expected)) {
+            List<Node> e = SeqTerms.elements(expected);
+            List<Node> a = SeqTerms.elements(actual);
             assertEquals(e.size(), a.size(), where);
             for (int i = 0; i < e.size(); i++) {
                 assertSameTerm(e.get(i), a.get(i), where + "[" + i + "]");
@@ -69,7 +70,7 @@ class PackedReadsTest {
             assertEquals(expected.getLiteralDatatypeURI(), actual.getLiteralDatatypeURI(), where);
             assertEquals(expected.getLiteralLanguage(), actual.getLiteralLanguage(), where);
         } else {
-            assertEquals(expected.isNodeUndef(), actual.isNodeUndef(), where);
+            assertEquals(SeqTerms.isUndef(expected), SeqTerms.isUndef(actual), where);
         }
     }
 
@@ -84,8 +85,8 @@ class PackedReadsTest {
             for (long id = a.firstSequenceObjectId(); id <= a.lastSequenceObjectId(); id++) {
                 Node viaArrays = a.getObjects().extract(id);
                 Node viaElements = c.getObjects().extract(id);
-                assertTrue(viaElements.getSeq().getClass().getSimpleName().equals("SequenceRow"), "canonical: " + id);
-                if (viaArrays.getSeq().getClass().getSimpleName().equals("PackedRow")) {
+                assertTrue(SeqTerms.elements(viaElements).getClass().getSimpleName().equals("SequenceRow"), "canonical: " + id);
+                if (SeqTerms.elements(viaArrays).getClass().getSimpleName().equals("PackedRow")) {
                     packed++;
                 }
                 assertSameTerm(viaElements, viaArrays, "sequence " + id);
@@ -104,9 +105,9 @@ class PackedReadsTest {
             int matrices = 0;
             for (long id = d.firstSequenceObjectId(); id <= d.lastSequenceObjectId(); id++) {
                 Node n = d.getObjects().extract(id);
-                if (n.getSeq().getClass().getSimpleName().equals("PackedRow") && n.getSeq().get(0).isNodeSeq()) {
+                if (SeqTerms.elements(n).getClass().getSimpleName().equals("PackedRow") && SeqTerms.isSeq(SeqTerms.elements(n).get(0))) {
                     // An inner level is read from the same row of values, not from the dictionary.
-                    assertEquals("PackedRow", n.getSeq().get(0).getSeq().getClass().getSimpleName());
+                    assertEquals("PackedRow", SeqTerms.elements(SeqTerms.elements(n).get(0)).getClass().getSimpleName());
                     matrices++;
                 }
             }

@@ -1,5 +1,6 @@
 package com.ebremer.beakgraph.huge;
 
+import com.ebremer.beakgraph.core.lib.SeqTerms;
 import java.io.DataInput;
 import java.io.DataOutput;
 import java.io.IOException;
@@ -83,13 +84,13 @@ public final class NodeCodec implements ExternalSorter.Codec<Node> {
             writeNode(out, t.getSubject());
             writeNode(out, t.getPredicate());
             writeNode(out, t.getObject());
-        } else if (n.isNodeSeq()) {
+        } else if (SeqTerms.isSeq(n)) {
             // Recursive like a triple term; the ingest bounds the nesting.
             out.writeByte(T_SEQUENCE);
-            java.util.List<Node> el = n.getSeq();
+            java.util.List<Node> el = SeqTerms.elements(n);
             HugeIO.writeVarLong(out, el.size());
             for (Node e : el) {
-                if (e.isNodeUndef()) {
+                if (SeqTerms.isUndef(e)) {
                     out.writeByte(T_UNDEF);
                 } else {
                     writeNode(out, e);
@@ -142,9 +143,9 @@ public final class NodeCodec implements ExternalSorter.Codec<Node> {
                 for (int i = 0; i < el.length; i++) {
                     el[i] = readNode(in);
                 }
-                yield NodeFactory.createSeqNode(java.util.Arrays.asList(el));
+                yield SeqTerms.create(java.util.Arrays.asList(el));
             }
-            case T_UNDEF -> Node.UNDEF;
+            case T_UNDEF -> SeqTerms.UNDEF;
             default -> throw new IOException("Corrupt spill record: unknown node tag " + tag);
         };
     }

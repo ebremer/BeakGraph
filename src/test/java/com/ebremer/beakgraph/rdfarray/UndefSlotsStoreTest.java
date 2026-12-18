@@ -31,6 +31,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.ebremer.beakgraph.core.lib.SeqTerms;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.StringWriter;
@@ -101,7 +102,7 @@ class UndefSlotsStoreTest {
 
     private static Node uri(String local) { return NodeFactory.createURI("http://example/"+local); }
     private static Node i(int i) { return NodeFactory.createLiteralDT(Integer.toString(i), XSDDatatype.XSDinteger); }
-    private static Node seq(Node... elts) { return NodeFactory.createSeqNode(elts); }
+    private static Node seq(Node... elts) { return SeqTerms.create(elts); }
 
     private static List<Binding> exec(Graph graph, String queryString) {
         Query query = QueryFactory.create(PREFIX+queryString);
@@ -134,22 +135,22 @@ class UndefSlotsStoreTest {
     // ---- Data
 
     @Test public void turtle_slot() {
-        assertTrue(data().contains(uri("x"), uri("p"), seq(i(1), Node.UNDEF, i(3))));
+        assertTrue(data().contains(uri("x"), uri("p"), seq(i(1), SeqTerms.UNDEF, i(3))));
     }
 
     @Test public void turtle_case_insensitive_as_in_sparql() {
-        assertTrue(parse(":s :p (UNDEF) .").contains(uri("s"), uri("p"), seq(Node.UNDEF)));
+        assertTrue(parse(":s :p (UNDEF) .").contains(uri("s"), uri("p"), seq(SeqTerms.UNDEF)));
     }
 
     @org.junit.jupiter.api.Disabled("a sequence subject: refused by BeakGraph (rdf-array data model of 2026-11-03; SPECIFICATIONS.md 9.5); see sequenceSubjectsAreRefused")
     @Test public void turtle_nested_and_subject() {
         Graph g = parse("(undef (undef 1)) :p 2 .");
-        assertTrue(g.contains(seq(Node.UNDEF, seq(Node.UNDEF, i(1))), uri("p"), i(2)));
+        assertTrue(g.contains(seq(SeqTerms.UNDEF, seq(SeqTerms.UNDEF, i(1))), uri("p"), i(2)));
     }
 
     @Test public void turtle_prefixed_name_is_not_a_slot() {
         Graph g = STORES.graph("PREFIX undef: <http://example/> undef:s undef:p (undef:o undef) .", Lang.TURTLE);
-        assertTrue(g.contains(uri("s"), uri("p"), seq(uri("o"), Node.UNDEF)));
+        assertTrue(g.contains(uri("s"), uri("p"), seq(uri("o"), SeqTerms.UNDEF)));
     }
 
     @Test public void turtle_slot_only_in_a_sequence() {
@@ -160,7 +161,7 @@ class UndefSlotsStoreTest {
     @Test public void ntriples_slot() {
         Graph g = STORES.graph("<http://example/s> <http://example/p> ( \"a\" undef ( undef ) ) .", Lang.NTRIPLES);
         Node a = NodeFactory.createLiteralString("a");
-        assertTrue(g.contains(uri("s"), uri("p"), seq(a, Node.UNDEF, seq(Node.UNDEF))));
+        assertTrue(g.contains(uri("s"), uri("p"), seq(a, SeqTerms.UNDEF, seq(SeqTerms.UNDEF))));
     }
 
     @Test public void ntriples_slot_only_in_a_sequence() {
@@ -254,7 +255,7 @@ class UndefSlotsStoreTest {
     }
 
     @Test public void named_gap_keeps_the_slots() {
-        assertEquals(seq(Node.UNDEF, i(3)), only("SELECT ?t { :x :p ( ?h ...?t ) }").get("t"));
+        assertEquals(seq(SeqTerms.UNDEF, i(3)), only("SELECT ?t { :x :p ( ?h ...?t ) }").get("t"));
     }
 
     @Test public void nested_slot() {
@@ -265,7 +266,7 @@ class UndefSlotsStoreTest {
     }
 
     @Test public void sequence_with_slot_as_a_value() {
-        assertEquals(seq(i(1), Node.UNDEF, i(3)), only("SELECT ?v { :x :p ?v }").get("v"));
+        assertEquals(seq(i(1), SeqTerms.UNDEF, i(3)), only("SELECT ?v { :x :p ?v }").get("v"));
         assertEquals(uri("x"), only("SELECT ?s { :x :p ?v . ?s :p ?v }").get("s"));
     }
 
@@ -312,7 +313,7 @@ class UndefSlotsStoreTest {
     @Test public void length_and_slice_keep_the_slots() {
         Binding b = only("SELECT * { :x :p ?s BIND(SEQLEN(?s) AS ?n) BIND(?s[2...3] AS ?t) }");
         assertEquals(i(3), b.get("n"));
-        assertEquals(seq(Node.UNDEF, i(3)), b.get("t"));
+        assertEquals(seq(SeqTerms.UNDEF, i(3)), b.get("t"));
     }
 
     @Test public void in_skips_slots() {
@@ -329,8 +330,8 @@ class UndefSlotsStoreTest {
     }
 
     @Test public void seq_of_an_unbound_variable_is_a_slot() {
-        assertEquals(seq(i(1), Node.UNDEF), only("SELECT ?v { BIND(SEQ(1, ?nothing) AS ?v) }").get("v"));
-        assertEquals(seq(i(3), Node.UNDEF, i(1)), only("SELECT ?v { :x :p (?a ?b ?c) BIND(SEQ(?c, ?b, ?a) AS ?v) }").get("v"));
+        assertEquals(seq(i(1), SeqTerms.UNDEF), only("SELECT ?v { BIND(SEQ(1, ?nothing) AS ?v) }").get("v"));
+        assertEquals(seq(i(3), SeqTerms.UNDEF, i(1)), only("SELECT ?v { :x :p (?a ?b ?c) BIND(SEQ(?c, ?b, ?a) AS ?v) }").get("v"));
     }
 
     @Test public void seq_of_any_other_error_is_an_error() {
@@ -360,7 +361,7 @@ class UndefSlotsStoreTest {
         Query q = QueryFactory.create(PREFIX+"CONSTRUCT { ?s :q (?c ?b ?a) } WHERE { ?s :p (?a ?b ?c) }");
         try ( QueryExec qExec = RdfArrayStores.exec(data()).query(q).build() ) {
             Graph g = qExec.construct();
-            assertTrue(g.contains(uri("x"), uri("q"), seq(i(3), Node.UNDEF, i(1))));
+            assertTrue(g.contains(uri("x"), uri("q"), seq(i(3), SeqTerms.UNDEF, i(1))));
             assertTrue(g.contains(uri("y"), uri("q"), seq(i(3), i(2), i(1))));
         }
     }
@@ -368,7 +369,7 @@ class UndefSlotsStoreTest {
     @Test public void template_literal_slot() {
         Query q = QueryFactory.create(PREFIX+"CONSTRUCT { :a :b (undef 1) } WHERE {}");
         try ( QueryExec qExec = RdfArrayStores.exec(data()).query(q).build() ) {
-            assertTrue(qExec.construct().contains(uri("a"), uri("b"), seq(Node.UNDEF, i(1))));
+            assertTrue(qExec.construct().contains(uri("a"), uri("b"), seq(SeqTerms.UNDEF, i(1))));
         }
     }
 
@@ -383,9 +384,9 @@ class UndefSlotsStoreTest {
     @Test public void update() {
         DatasetGraph dsg = DatasetGraphFactory.createTxnMem();
         UpdateAction.execute(UpdateFactory.create(PREFIX+"INSERT DATA { :s :p (undef 1) }"), dsg);
-        assertTrue(dsg.getDefaultGraph().contains(uri("s"), uri("p"), seq(Node.UNDEF, i(1))));
+        assertTrue(dsg.getDefaultGraph().contains(uri("s"), uri("p"), seq(SeqTerms.UNDEF, i(1))));
         UpdateAction.execute(UpdateFactory.create(PREFIX+"INSERT { ?s :q (?b ?a) } WHERE { ?s :p (?a ?b) }"), dsg);
-        assertTrue(dsg.getDefaultGraph().contains(uri("s"), uri("q"), seq(i(1), Node.UNDEF)));
+        assertTrue(dsg.getDefaultGraph().contains(uri("s"), uri("q"), seq(i(1), SeqTerms.UNDEF)));
     }
 
     // ---- Syntax
@@ -413,7 +414,7 @@ class UndefSlotsStoreTest {
     @Test public void sse_round_trip() {
         Op op = Algebra.compile(QueryFactory.create(PREFIX+"SELECT * { ?s :p (1 undef ?c) }"));
         assertEquals(op, SSE.parseOp(op.toString()));
-        assertEquals(seq(i(1), Node.UNDEF), SSE.parseNode("(seqterm 1 undef)"));
+        assertEquals(seq(i(1), SeqTerms.UNDEF), SSE.parseNode("(seqterm 1 undef)"));
     }
 
     // ---- Result formats
@@ -425,7 +426,7 @@ class UndefSlotsStoreTest {
             ResultSetMgr.write(out, ResultSet.adapt(qExec.select()), lang);
         }
         ResultSet rs = ResultSetMgr.read(new ByteArrayInputStream(out.toByteArray()), lang);
-        assertEquals(seq(i(1), Node.UNDEF, i(3)), rs.nextBinding().get("v"), out.toString());
+        assertEquals(seq(i(1), SeqTerms.UNDEF, i(3)), rs.nextBinding().get("v"), out.toString());
     }
 
     @Test public void results_json() { resultsRoundTrip(ResultSetLang.RS_JSON); }

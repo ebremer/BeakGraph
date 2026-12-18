@@ -4,6 +4,7 @@ import com.ebremer.beakgraph.Params;
 import com.ebremer.beakgraph.core.AbstractDictionary;
 import com.ebremer.beakgraph.core.lib.DataType;
 import com.ebremer.beakgraph.core.lib.NodeComparator;
+import com.ebremer.beakgraph.core.lib.SeqTerms;
 import com.ebremer.beakgraph.hdf5.BitPackedUnSignedLongBuffer;
 import com.ebremer.beakgraph.io.RandomAccessBytes;
 import com.ebremer.beakgraph.store.StoreArray;
@@ -131,8 +132,8 @@ public class MultiTypeDictionaryReader extends AbstractDictionary {
         if (n.isLiteral()) {
             return 1 + (n.getLiteralLexicalForm().length() >>> 8);
         }
-        if (n.isNodeSeq()) {
-            return 1 + (n.getSeq().size() >>> 4);
+        if (SeqTerms.isSeq(n)) {
+            return 1 + (SeqTerms.elements(n).size() >>> 4);
         }
         return 1;
     }
@@ -481,7 +482,7 @@ public class MultiTypeDictionaryReader extends AbstractDictionary {
             }
             List<Node> held = p.heldOnly(k);
             if (held != null) {
-                return com.ebremer.beakgraph.core.lib.SeqTerms.view(held);
+                return SeqTerms.view(held);
             }
         }
         long start = sequenceStarts.get(k);
@@ -491,7 +492,7 @@ public class MultiTypeDictionaryReader extends AbstractDictionary {
                     + getName() + "' has length " + length);
         }
         List<Node> elements = (packed && p != null) ? p.row(k, (int) length) : null;
-        return com.ebremer.beakgraph.core.lib.SeqTerms.view(
+        return SeqTerms.view(
                 (elements != null) ? elements : new SequenceRow(start, (int) length, support));
     }
 
@@ -589,10 +590,10 @@ public class MultiTypeDictionaryReader extends AbstractDictionary {
 
     /** The stored sequence at section id {@code id} against {@code prefix}: 0 when it begins with it, else their order. */
     private int comparePrefixByTerms(long id, List<Node> prefix) {
-        List<Node> row = extract(id).getSeq();
+        List<Node> row = SeqTerms.elements(extract(id));
         int m = Math.min(row.size(), prefix.size());
-        int c = NodeComparator.INSTANCE.compare(com.ebremer.beakgraph.core.lib.SeqTerms.view(row.subList(0, m)),
-                com.ebremer.beakgraph.core.lib.SeqTerms.view(prefix.subList(0, m)));
+        int c = NodeComparator.INSTANCE.compare(SeqTerms.view(row.subList(0, m)),
+                SeqTerms.view(prefix.subList(0, m)));
         if (c != 0) {
             return c;
         }
@@ -747,7 +748,7 @@ public class MultiTypeDictionaryReader extends AbstractDictionary {
             Node n = kept[index];
             if (n == null) {
                 long id = sequenceElements.get(start + index);
-                n = (id == 0) ? com.ebremer.beakgraph.core.lib.SeqTerms.UNDEF : support.extract(id);
+                n = (id == 0) ? SeqTerms.UNDEF : support.extract(id);
                 kept[index] = n;
             }
             return n;
@@ -810,7 +811,7 @@ public class MultiTypeDictionaryReader extends AbstractDictionary {
         // memoize it (by identity - `element` is the same object throughout this
         // search) instead of re-deriving it ~log(n) times. The comparator's
         // ordering semantics are untouched: nodeValue() is the designated hook.
-        if (element.isNodeSeq()) {
+        if (SeqTerms.isSeq(element)) {
             long onIds = searchSequenceOnIds(element);
             if (onIds != SEARCH_BY_TERMS) {
                 return onIds;
@@ -886,11 +887,11 @@ public class MultiTypeDictionaryReader extends AbstractDictionary {
             // ids at all, so the suffix is searched on terms, in the order the writer sorted it by.
             return SEARCH_BY_TERMS;
         }
-        List<Node> elements = seq.getSeq();
+        List<Node> elements = SeqTerms.elements(seq);
         long[] probe = new long[elements.size()];
         for (int i = 0; i < probe.length; i++) {
             Node e = elements.get(i);
-            if (e.isNodeUndef()) {
+            if (SeqTerms.isUndef(e)) {
                 continue;   // 0
             }
             long id = support.locate(e);

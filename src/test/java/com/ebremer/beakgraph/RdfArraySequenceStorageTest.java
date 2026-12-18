@@ -136,9 +136,9 @@ public class RdfArraySequenceStorageTest {
         long last = dict.lastSequenceObjectId();
         assertEquals(dict.getObjects().getNumberOfNodes(), last, "sequences end the object space");
         for (long id = first; id <= last; id++) {
-            assertTrue(dict.getObjects().extract(id).isNodeSeq(), "row " + id + " of the suffix is a sequence");
+            assertTrue(SeqTerms.isSeq(dict.getObjects().extract(id)), "row " + id + " of the suffix is a sequence");
         }
-        assertFalse(dict.getObjects().extract(first - 1).isNodeSeq());
+        assertFalse(SeqTerms.isSeq(dict.getObjects().extract(first - 1)));
         assertEquals(first - 1, dict.lastTripleTermObjectId(), "the triple-term band ends where the sequences begin");
         assertTrue(dict.getObjects().extract(dict.lastTripleTermObjectId()).isTripleTerm());
         // The suffix ascends on element-id arrays, a prefix first (§7.6b).
@@ -153,7 +153,7 @@ public class RdfArraySequenceStorageTest {
         PositionalDictionaryReader dict = dictionary(bg);
         for (long id = dict.firstSequenceObjectId(); id <= dict.lastSequenceObjectId(); id++) {
             Node lazy = dict.getObjects().extract(id);
-            Node whole = SeqTerms.create(new ArrayList<>(lazy.getSeq()));
+            Node whole = SeqTerms.create(new ArrayList<>(SeqTerms.elements(lazy)));
             assertEquals(id, dict.getObjects().locate(whole), "a materialized copy of " + lazy + " locates");
             assertEquals(lazy, whole, "a lazy row equals its copy");
             assertEquals(lazy.hashCode(), whole.hashCode());
@@ -267,7 +267,7 @@ public class RdfArraySequenceStorageTest {
     void blankNodeCoReferenceInsideSequenceSurvives() {
         DatasetGraph got = stored(bg);
         Node bnodeSeq = got.find(Node.ANY, Node.ANY, NodeFactory.createURI(P + "bnode"), Node.ANY).next().getObject();
-        List<Node> el = bnodeSeq.getSeq();
+        List<Node> el = SeqTerms.elements(bnodeSeq);
         assertEquals(el.get(0), el.get(2), "_:b twice is one node");
         assertFalse(el.get(0).equals(el.get(1)));
         Node labelled = got.find(Node.ANY, Node.ANY, NodeFactory.createURI(P + "label"), Node.ANY).next().getSubject();
@@ -301,7 +301,7 @@ public class RdfArraySequenceStorageTest {
             DatasetGraph got = stored(b2);
             assertEquals(1, got.stream().count(), "lexical variants of one value inside sequences collapse to one term");
             Node o = got.stream().findFirst().orElseThrow().getObject();
-            assertEquals("42", o.getSeq().get(0).getLiteralLexicalForm());
+            assertEquals("42", SeqTerms.elements(o).get(0).getLiteralLexicalForm());
         }
     }
 
@@ -317,8 +317,8 @@ public class RdfArraySequenceStorageTest {
         try (BeakGraph b2 = BG.getBeakGraph(out)) {
             PositionalDictionaryReader dict = dictionary(b2);
             Node seq = dict.getObjects().extract(dict.firstSequenceObjectId() + 1);
-            assertEquals("a.png", seq.getSeq().get(0).getURI(), "no sentinel inside the sequence: " + seq);
-            assertEquals("../b.png", seq.getSeq().get(1).getSeq().get(0).getURI());
+            assertEquals("a.png", SeqTerms.elements(seq).get(0).getURI(), "no sentinel inside the sequence: " + seq);
+            assertEquals("../b.png", SeqTerms.elements(SeqTerms.elements(seq).get(1)).get(0).getURI());
         }
     }
 

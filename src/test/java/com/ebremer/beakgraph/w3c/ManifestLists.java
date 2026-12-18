@@ -1,5 +1,6 @@
 package com.ebremer.beakgraph.w3c;
 
+import com.ebremer.beakgraph.core.lib.SeqTerms;
 import java.util.Iterator;
 import org.apache.jena.graph.Node;
 import org.apache.jena.rdf.model.Model;
@@ -17,9 +18,9 @@ public final class ManifestLists {
 
     public static Iterator<RDFNode> members(RDFNode list) {
         Node node = list.asNode();
-        if (node.isNodeSeq()) {
+        if (SeqTerms.isSeq(node)) {
             Model model = list.getModel();
-            return node.getSeq().stream().map(model::asRDFNode).iterator();
+            return SeqTerms.elements(node).stream().map(model::asRDFNode).iterator();
         }
         return list.as(RDFList.class).iterator();
     }

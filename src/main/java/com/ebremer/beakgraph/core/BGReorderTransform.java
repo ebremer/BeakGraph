@@ -1,5 +1,6 @@
 package com.ebremer.beakgraph.core;
 
+import com.ebremer.beakgraph.core.lib.SeqTerms;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -356,7 +357,7 @@ final class BGReorderTransform implements ReorderTransformation {
      * them that match. Null for any other triple, or when the counts cannot say.
      */
     private Step sequenceStep(Triple t, Shape shape, Set<Node> bound) {
-        if (shape == null || counts == null || !com.ebremer.beakgraph.core.lib.SeqTerms.isPattern(t.getObject())) {
+        if (shape == null || counts == null || !SeqTerms.isPattern(t.getObject())) {
             return null;
         }
         double[] est = counts.sequence(t.getPredicate(), t.getObject(), bound);
@@ -456,10 +457,10 @@ final class BGReorderTransform implements ReorderTransformation {
         }
         // A sequence pattern binds its elements' variables and its named gaps (RDFARRY.md step 8), unless a
         // slot leaves one unbound; a later triple joining on one costs as a join.
-        if (o.isNodeSeq() && !o.isConcrete()) {
-            for (Node e : o.getSeq()) {
-                if (com.ebremer.beakgraph.core.lib.SeqTerms.isGap(e)) {
-                    Var g = com.ebremer.beakgraph.core.lib.SeqTerms.gapVar(e);
+        if (SeqTerms.isSeq(o) && !o.isConcrete()) {
+            for (Node e : SeqTerms.elements(o)) {
+                if (SeqTerms.isGap(e)) {
+                    Var g = SeqTerms.gapVar(e);
                     if (g != null) {
                         bound.add(g);
                     }

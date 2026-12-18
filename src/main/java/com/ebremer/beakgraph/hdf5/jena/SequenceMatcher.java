@@ -102,13 +102,13 @@ public final class SequenceMatcher implements ObjectPattern {
      * stored sequence begins with the constant prefix.
      */
     static SequenceMatcher compile(Node pattern, PositionalDictionaryReader dict) {
-        if (dict.firstSequenceObjectId() == Long.MAX_VALUE || !pattern.isNodeSeq()) {
+        if (dict.firstSequenceObjectId() == Long.MAX_VALUE || !SeqTerms.isSeq(pattern)) {
             return null;
         }
         // Format v8: a constant the dictionary lacks may still be a leaf of a sequence held only in the arrays,
         // and those have no element ids, so the prefix is found by terms.
         boolean v8 = dict.arraysOnly();
-        List<Node> elements = pattern.getSeq();
+        List<Node> elements = SeqTerms.elements(pattern);
         int n = elements.size();
         byte[] kind = new byte[n];
         long[] constant = new long[n];
@@ -397,13 +397,13 @@ public final class SequenceMatcher implements ObjectPattern {
                 }
                 case CONSTANT -> {
                     Node e = elements.get(pos);
-                    if (e.isNodeUndef() ? constant[i] != 0 : (constant[i] == 0 || !e.equals(term[i]))) {
+                    if (SeqTerms.isUndef(e) ? constant[i] != 0 : (constant[i] == 0 || !e.equals(term[i]))) {
                         return;
                     }
                 }
                 case VARIABLE -> {
                     Node e = elements.get(pos);
-                    if (!e.isNodeUndef()) {     // at a slot the variable stays as it is
+                    if (!SeqTerms.isUndef(e)) {     // at a slot the variable stays as it is
                         row = bindHeld(var[i], e, shared, row, nodeTable);
                         if (row == null) {
                             return;
@@ -412,12 +412,12 @@ public final class SequenceMatcher implements ObjectPattern {
                 }
                 default -> {    // NESTED: a level of the row, a sequence of its own
                     Node e = elements.get(pos);
-                    if (!e.isNodeSeq() || !(nested[i] instanceof SequenceMatcher inner)) {
+                    if (!SeqTerms.isSeq(e) || !(nested[i] instanceof SequenceMatcher inner)) {
                         return;     // a slot, a leaf, or a triple-term pattern, which no array holds
                     }
                     if (inner.multiple()) {
                         ArrayDeque<BindingNodeId> rest = new ArrayDeque<>();
-                        BindingNodeId one = inner.matchHeld(e.getSeq(), shared, new BindingNodeId(row), nodeTable, rest);
+                        BindingNodeId one = inner.matchHeld(SeqTerms.elements(e), shared, new BindingNodeId(row), nodeTable, rest);
                         if (one == null) {
                             return;
                         }
@@ -427,7 +427,7 @@ public final class SequenceMatcher implements ObjectPattern {
                         }
                         return;
                     }
-                    row = inner.matchHeld(e.getSeq(), shared, row, nodeTable, null);
+                    row = inner.matchHeld(SeqTerms.elements(e), shared, row, nodeTable, null);
                     if (row == null) {
                         return;
                     }

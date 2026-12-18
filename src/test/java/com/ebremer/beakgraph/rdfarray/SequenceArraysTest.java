@@ -8,6 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.ebremer.beakgraph.BG;
 import com.ebremer.beakgraph.core.BeakGraph;
+import com.ebremer.beakgraph.core.lib.SeqTerms;
 import com.ebremer.beakgraph.hdf5.readers.PositionalDictionaryReader;
 import com.ebremer.beakgraph.hdf5.writers.HDF5Writer;
 import com.ebremer.beakgraph.hdf5.writers.SequenceArrays;
@@ -119,8 +120,8 @@ class SequenceArraysTest {
         try (BeakGraph bg = BG.getBeakGraph(store)) {
             PositionalDictionaryReader dict = (PositionalDictionaryReader) bg.getReader().getDictionary();
             Node w2 = dict.getObjects().extract(hoursSeq[0]);
-            assertEquals(java.util.Arrays.asList(integer(6), com.ebremer.beakgraph.core.lib.SeqTerms.UNDEF, integer(7),
-                    integer(7), integer(8), integer(0), integer(0)), w2.getSeq());
+            assertEquals(java.util.Arrays.asList(integer(6), SeqTerms.UNDEF, integer(7),
+                    integer(7), integer(8), integer(0), integer(0)), SeqTerms.elements(w2));
         }
     }
 

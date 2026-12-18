@@ -1,5 +1,6 @@
 package com.ebremer.beakgraph.core;
 
+import com.ebremer.beakgraph.core.lib.SeqTerms;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -418,7 +419,7 @@ class ReorderTransformTest {
     @Test
     void aSequencePatternBindsItsVariables() {
         Var s = Var.alloc("s"), a = Var.alloc("a"), z = Var.alloc("z"), r = Var.alloc("r");
-        Node pattern = NodeFactory.createSeqNode(List.of(a, org.apache.jena.sparql.core.Node_SeqGap.create(r)));
+        Node pattern = SeqTerms.create(List.of(a, SeqTerms.gap(r)));
         List<Triple> triples = List.of(Triple.create(s, RARE, pattern), Triple.create(a, COMMON, z));
         // RARE's 5 rows, then for each, COMMON's rows of one subject (995 / 100): about 60. A cross
         // product with all of COMMON's 995 rows would be about 5,000.
@@ -438,8 +439,8 @@ class ReorderTransformTest {
         Var t = Var.alloc("t");
         Node roster = NodeFactory.createURI("http://ex/roster"), league = NodeFactory.createURI("http://ex/league");
         Node east = NodeFactory.createURI("http://ex/east"), player = NodeFactory.createURI("http://ex/player42");
-        Node gap = org.apache.jena.sparql.core.Node_SeqGap.create();
-        Node pattern = NodeFactory.createSeqNode(List.of(gap, player, gap));
+        Node gap = SeqTerms.gap();
+        Node pattern = SeqTerms.create(List.of(gap, player, gap));
         BGReorderTransform.Counts counts = new BGReorderTransform.Counts() {
             @Override public long matches(Node p, Node o) {
                 if (p.equals(league)) return (o == null) ? 2000 : 1000;

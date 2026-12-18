@@ -10,6 +10,7 @@ import com.ebremer.beakgraph.BG;
 import com.ebremer.beakgraph.Params;
 import com.ebremer.beakgraph.cmdline.VerifyCommand;
 import com.ebremer.beakgraph.core.BeakGraph;
+import com.ebremer.beakgraph.core.lib.SeqTerms;
 import com.ebremer.beakgraph.hdf5.readers.HDF5Reader;
 import com.ebremer.beakgraph.hdf5.readers.PositionalDictionaryReader;
 import com.ebremer.beakgraph.hdf5.writers.HDF5Writer;
@@ -140,26 +141,26 @@ class ArraysOnlyTest {
             assertTrue(d8.getObjects().locate(literal("1.5", "double")) >= 1, "1.5 is :x's value too");
             // ( 101 102 ) is :u's object and packs, but ( "label" ( 101 102 ) ), stored with its elements,
             // holds it: so it keeps its elements, and its leaves their rows, as in v7.
-            Node pair = NodeFactory.createSeqNode(List.of(literal("101", "integer"), literal("102", "integer")));
+            Node pair = SeqTerms.create(List.of(literal("101", "integer"), literal("102", "integer")));
             long pairId = d8.getObjects().locate(pair);
             assertTrue(pairId >= 1);
             assertFalse(d8.heldOnlyInArrays(pairId), "a sequence a canonical one holds keeps its elements");
             assertTrue(d8.getObjects().locate(literal("101", "integer")) >= 1, "and its leaves their rows");
             // ( 2.5 ... ) is a quad's object alone: held only in the arrays.
-            Node emb = NodeFactory.createSeqNode(List.of(literal("1.5", "double"), literal("2.5", "double")));
+            Node emb = SeqTerms.create(List.of(literal("1.5", "double"), literal("2.5", "double")));
             assertTrue(d8.heldOnlyInArrays(d8.getObjects().locate(emb)));
             assertTrue(d8.getObjects().locate(literal("2.5", "double")) < 1, "its leaves have no rows");
             // A record row keeps its canonical elements, and its leaves their rows.
-            Node reading = NodeFactory.createSeqNode(List.of(NodeFactory.createLiteralString("8480-6"),
+            Node reading = SeqTerms.create(List.of(NodeFactory.createLiteralString("8480-6"),
                     literal("120", "integer"), NodeFactory.createLiteralString("mm[Hg]")));
             long readingId = d8.getObjects().locate(reading);
             assertTrue(readingId >= 1 && !d8.heldOnlyInArrays(readingId), "a record row is canonical");
             assertTrue(d8.getObjects().locate(literal("120", "integer")) >= 1);
             // The inner rows of the 2x3 nests are rows only in v7.
-            Node inner = NodeFactory.createSeqNode(List.of(literal("1", "integer"), literal("2", "integer"),
+            Node inner = SeqTerms.create(List.of(literal("1", "integer"), literal("2", "integer"),
                     literal("3", "integer")));
             assertTrue(d8.getObjects().locate(inner) >= 1, "( 1 2 3 ) is :i1's object too");
-            Node innerOnly = NodeFactory.createSeqNode(List.of(literal("4", "integer"), literal("5", "integer"),
+            Node innerOnly = SeqTerms.create(List.of(literal("4", "integer"), literal("5", "integer"),
                     literal("6", "integer")));
             assertTrue(d8.getObjects().locate(innerOnly) < 1, "( 4 5 6 ) is only a row of :m1's nest");
             assertTrue(d7.getObjects().locate(innerOnly) >= 1);
@@ -228,13 +229,13 @@ class ArraysOnlyTest {
         try (BeakGraph v8 = BG.getBeakGraph(build("cost.h5", DATA, ONLY))) {
             PositionalDictionaryReader d = dictionary(v8);
             assertTrue(d.heldSequenceCount() >= 9, d.heldSequenceCount() + " held");
-            Node gap = org.apache.jena.sparql.core.Node_SeqGap.create();
-            Node heldOnly = NodeFactory.createSeqNode(List.of(gap, literal("2.5", "double"), gap));
+            Node gap = SeqTerms.gap();
+            Node heldOnly = SeqTerms.create(List.of(gap, literal("2.5", "double"), gap));
             var e = com.ebremer.beakgraph.hdf5.jena.SequenceMatcher.estimate(heldOnly, d, v -> false);
             assertTrue(e != null && e.share() > 0, "a leaf with no row may still be held: " + e);
             double held = (double) d.heldSequenceCount() / d.sequenceCount();
             assertEquals(held * com.ebremer.beakgraph.hdf5.jena.SequenceMatcher.GUESS, e.share(), 1e-9);
-            Node free = NodeFactory.createSeqNode(List.of(gap, NodeFactory.createVariable("v"), gap));
+            Node free = SeqTerms.create(List.of(gap, NodeFactory.createVariable("v"), gap));
             var f = com.ebremer.beakgraph.hdf5.jena.SequenceMatcher.estimate(free, d, v -> false);
             assertTrue(f != null && f.placements() >= 1, "placements from the classes' lengths: " + f);
         }

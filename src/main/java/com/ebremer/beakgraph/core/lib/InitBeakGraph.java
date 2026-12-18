@@ -18,6 +18,13 @@ import org.apache.jena.system.RDFArray;
  * {@code -Djena.rdfarray=true} or {@link SeqTerms#setEnabled(boolean)}.
  * {@link SeqTerms} starts Jena before it reads or sets the switch, so this
  * default never overrides a setting made through it.
+ *
+ * <p>This class and {@link SeqTerms} are the only ones that name the fork's
+ * API (STOCKJENA.md, step 1). This one sets the fork's switch itself rather
+ * than through {@link SeqTerms}: Jena's start-up runs it, and {@link SeqTerms}
+ * starts Jena as it initializes, so a thread that first touched {@link SeqTerms}
+ * while another was starting Jena would wait on that thread, which would wait
+ * here for {@link SeqTerms}: a deadlock.
  */
 public final class InitBeakGraph implements JenaSubsystemLifecycle {
 

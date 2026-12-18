@@ -14,7 +14,6 @@ import java.util.List;
 import java.util.ServiceLoader;
 import java.util.concurrent.TimeUnit;
 import org.apache.jena.sys.JenaSubsystemLifecycle;
-import org.apache.jena.system.RDFArray;
 import org.apache.jena.vocabulary.RDF;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -22,7 +21,7 @@ import org.junit.jupiter.api.parallel.Isolated;
 
 /**
  * rdf-array is off by default in BeakGraph: {@link InitBeakGraph}, run by Jena's start-up,
- * turns the fork's switch off unless the system property jena.rdfarray is set. The test
+ * turns rdf-array off unless the system property jena.rdfarray is set. The test
  * suite itself runs with jena.rdfarray=true (pom.xml), so the default is checked here
  * directly and in a fresh JVM without the property.
  */
@@ -41,19 +40,19 @@ class InitBeakGraphTest {
 
     @Test
     void theDefaultIsOffUnlessThePropertyIsSet() {
-        boolean before = RDFArray.isEnabled();
+        boolean before = SeqTerms.enabled();
         try {
-            RDFArray.setEnabled(true);
+            SeqTerms.setEnabled(true);
             InitBeakGraph.applyDefault(null);
-            assertFalse(RDFArray.isEnabled(), "no property: BeakGraph's default, off");
-            RDFArray.setEnabled(true);
+            assertFalse(SeqTerms.enabled(), "no property: BeakGraph's default, off");
+            SeqTerms.setEnabled(true);
             InitBeakGraph.applyDefault("true");
-            assertTrue(RDFArray.isEnabled(), "a set property has decided already");
-            RDFArray.setEnabled(false);
+            assertTrue(SeqTerms.enabled(), "a set property has decided already");
+            SeqTerms.setEnabled(false);
             InitBeakGraph.applyDefault("false");
-            assertFalse(RDFArray.isEnabled());
+            assertFalse(SeqTerms.enabled());
         } finally {
-            RDFArray.setEnabled(before);
+            SeqTerms.setEnabled(before);
         }
     }
 
@@ -81,7 +80,7 @@ class InitBeakGraphTest {
         try (BeakGraph bg = BG.getBeakGraph(out.resolve("a.h5").toFile())) {
             assertEquals(6, ((HDF5Reader) bg.getReader()).getFormatVersion());
             var dsg = bg.getDataset().asDatasetGraph();
-            assertTrue(dsg.stream().noneMatch(q -> q.getObject().isNodeSeq()));
+            assertTrue(dsg.stream().noneMatch(q -> SeqTerms.isSeq(q.getObject())));
             assertEquals(2, dsg.stream().filter(q -> q.getPredicate().equals(RDF.Nodes.first)).count());
         }
     }

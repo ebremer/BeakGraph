@@ -25,6 +25,7 @@
 
 package com.ebremer.beakgraph.rdfarray;
 
+import com.ebremer.beakgraph.core.lib.SeqTerms;
 import org.apache.jena.sparql.engine.QueryIterator;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -191,11 +192,11 @@ class SequenceQueriesStoreTest {
         List<Binding> r = exec("SELECT ?h ?t { :x :p ( ?h ...?t ) }");
         assertEquals(1, r.size());
         assertEquals(intLit(1), r.get(0).get("h"));
-        assertEquals(NodeFactory.createSeqNode(intLit(2), intLit(3)), r.get(0).get("t"));
+        assertEquals(SeqTerms.create(intLit(2), intLit(3)), r.get(0).get("t"));
         List<Binding> r2 = exec("SELECT ?pre ?x { :x :p ( ...?pre ?x ... ) } ORDER BY ?x");
         assertEquals(3, r2.size());
-        assertEquals(NodeFactory.createSeqNode(), r2.get(0).get("pre"));
-        assertEquals(NodeFactory.createSeqNode(intLit(1), intLit(2)), r2.get(2).get("pre"));
+        assertEquals(SeqTerms.create(), r2.get(0).get("pre"));
+        assertEquals(SeqTerms.create(intLit(1), intLit(2)), r2.get(2).get("pre"));
     }
 
     @Test public void named_gap_repeated_must_match_equal_runs() {
@@ -203,7 +204,7 @@ class SequenceQueriesStoreTest {
         List<Binding> r = exec(g, "SELECT ?s ?a { ?s :p ( ...?a ...?a ) }");
         assertEquals(1, r.size());
         assertEquals(uri("s"), r.get(0).get("s"));
-        assertEquals(NodeFactory.createSeqNode(intLit(1), intLit(2)), r.get(0).get("a"));
+        assertEquals(SeqTerms.create(intLit(1), intLit(2)), r.get(0).get("a"));
     }
 
     @Test public void named_gap_bound_by_earlier_pattern() {
@@ -219,7 +220,7 @@ class SequenceQueriesStoreTest {
         List<Binding> r1 = exec("SELECT ?a ?b { :x :p ( ?a ... ?b ) }");
         assertEquals(intLit(3), r1.get(0).get("b"));
         List<Binding> r2 = exec("SELECT ?a ?b { :x :p ( ?a ...?b ) }");
-        assertEquals(NodeFactory.createSeqNode(intLit(2), intLit(3)), r2.get(0).get("b"));
+        assertEquals(SeqTerms.create(intLit(2), intLit(3)), r2.get(0).get("b"));
     }
 
     @Test public void lexing_of_ellipsis() {
@@ -279,7 +280,7 @@ class SequenceQueriesStoreTest {
         assertFalse(r.get(0).contains("second"));   // out of range: unbound
         // :y
         assertEquals(intLit(2), r.get(1).get("n"));
-        assertEquals(NodeFactory.createSeqNode(uri("b"), uri("c")), r.get(1).get("second"));
+        assertEquals(SeqTerms.create(uri("b"), uri("c")), r.get(1).get("second"));
         // :x
         assertEquals(intLit(3), r.get(2).get("n"));
         assertEquals(intLit(2), r.get(2).get("second"));
@@ -302,14 +303,14 @@ class SequenceQueriesStoreTest {
         List<Binding> r = exec("SELECT ?a ?b ?c ?d ?e { :x :p ?s BIND(?s[2...3] AS ?a) BIND(?s[2...] AS ?b) BIND(?s[...2] AS ?c)"
                                + " BIND(?s[2...9] AS ?d) BIND(?s[3...2] AS ?e) }");
         assertEquals(1, r.size());
-        assertEquals(NodeFactory.createSeqNode(intLit(2), intLit(3)), r.get(0).get("a"));
-        assertEquals(NodeFactory.createSeqNode(intLit(2), intLit(3)), r.get(0).get("b"));
-        assertEquals(NodeFactory.createSeqNode(intLit(1), intLit(2)), r.get(0).get("c"));
-        assertEquals(NodeFactory.createSeqNode(intLit(2), intLit(3)), r.get(0).get("d"));    // clamped
-        assertEquals(NodeFactory.createSeqNode(), r.get(0).get("e"));                        // empty range
+        assertEquals(SeqTerms.create(intLit(2), intLit(3)), r.get(0).get("a"));
+        assertEquals(SeqTerms.create(intLit(2), intLit(3)), r.get(0).get("b"));
+        assertEquals(SeqTerms.create(intLit(1), intLit(2)), r.get(0).get("c"));
+        assertEquals(SeqTerms.create(intLit(2), intLit(3)), r.get(0).get("d"));    // clamped
+        assertEquals(SeqTerms.create(), r.get(0).get("e"));                        // empty range
         // Clamped: ()[2...] is ().
         List<Binding> r2 = exec("SELECT ?a { :z :p ?s BIND(?s[2...] AS ?a) }");
-        assertEquals(NodeFactory.createSeqNode(), r2.get(0).get("a"));
+        assertEquals(SeqTerms.create(), r2.get(0).get("a"));
         // Errors leave the variable unbound: not a sequence, from < 1, a non-integer bound.
         List<Binding> r3 = exec("SELECT ?a ?b ?c { :x :p ?s . :w :p ?w BIND(?w[1...2] AS ?a) BIND(?s[0...2] AS ?b) BIND(?s[1...'2'] AS ?c) }");
         assertFalse(r3.get(0).contains("a"));
@@ -317,7 +318,7 @@ class SequenceQueriesStoreTest {
         assertFalse(r3.get(0).contains("c"));
         // The ends are expressions; a slice may be indexed.
         List<Binding> r4 = exec("SELECT ?a ?b { :x :p ?s BIND(?s[SEQLEN(?s) - 1 ... SEQLEN(?s)] AS ?a) BIND(?s[2...][1] AS ?b) }");
-        assertEquals(NodeFactory.createSeqNode(intLit(2), intLit(3)), r4.get(0).get("a"));
+        assertEquals(SeqTerms.create(intLit(2), intLit(3)), r4.get(0).get("a"));
         assertEquals(intLit(2), r4.get(0).get("b"));
     }
 
@@ -346,7 +347,7 @@ class SequenceQueriesStoreTest {
     @Test public void seq_constructor() {
         List<Binding> r = exec("SELECT ?seq { BIND(SEQ(1, :a, SEQ()) AS ?seq) }");
         assertEquals(1, r.size());
-        assertEquals(NodeFactory.createSeqNode(intLit(1), uri("a"), NodeFactory.createSeqNode()), r.get(0).get("seq"));
+        assertEquals(SeqTerms.create(intLit(1), uri("a"), SeqTerms.create()), r.get(0).get("seq"));
     }
 
     @Test public void sequences_in_order_by_and_equality() {
@@ -365,7 +366,7 @@ class SequenceQueriesStoreTest {
             Graph g = qExec.execConstruct().getGraph();
             assertEquals(1, g.size());
             Node o = g.find().next().getObject();
-            assertEquals(NodeFactory.createSeqNode(intLit(1), intLit(2)), o);
+            assertEquals(SeqTerms.create(intLit(1), intLit(2)), o);
         }
     }
 

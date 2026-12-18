@@ -1,6 +1,7 @@
 package com.ebremer.beakgraph.hdf5.jena;
 
 import com.ebremer.beakgraph.core.lib.CdtTerms;
+import com.ebremer.beakgraph.core.lib.SeqTerms;
 import javax.xml.datatype.DatatypeConstants;
 import javax.xml.datatype.Duration;
 import org.apache.jena.graph.Node;
@@ -120,7 +121,7 @@ final class FilterBounds {
      * hint only costs the narrowing.
      */
     static boolean orderAgreesWithArq(Node value) {
-        if (value.isNodeSeq()) {
+        if (SeqTerms.isSeq(value)) {
             return false;
         }
         if (!value.isLiteral()) {

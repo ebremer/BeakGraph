@@ -321,9 +321,9 @@ public final class VerifyCommand {
                             + (n.isTripleTerm() ? "is a triple term outside" : "lies inside") + " the triple-term band");
                     return;
                 }
-                if (n.isNodeSeq() != dict.isSequenceObjectId(id)) {
+                if (SeqTerms.isSeq(n) != dict.isSequenceObjectId(id)) {
                     problems.add("dictionary literals: object id " + id + " (" + n + ") "
-                            + (n.isNodeSeq() ? "is a sequence outside" : "lies inside") + " the sequence suffix");
+                            + (SeqTerms.isSeq(n) ? "is a sequence outside" : "lies inside") + " the sequence suffix");
                     return;
                 }
             }

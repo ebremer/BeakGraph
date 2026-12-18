@@ -1,6 +1,7 @@
 package com.ebremer.beakgraph.core.fuseki;
 
 import com.ebremer.beakgraph.core.lib.HyperLogLog;
+import com.ebremer.beakgraph.core.lib.SeqTerms;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -104,11 +105,11 @@ final class DistinctNodeCounter {
             h = h * 31 + hash(t.getSubject());
             h = h * 31 + hash(t.getPredicate());
             h = h * 31 + hash(t.getObject());
-        } else if (n.isNodeSeq()) {
+        } else if (SeqTerms.isSeq(n)) {
             // Element by element, a slot as a constant of its own (format v7).
             h = 47 * 0x9E3779B97F4A7C15L;
-            for (org.apache.jena.graph.Node e : n.getSeq()) {
-                h = h * 31 + (e.isNodeUndef() ? 53 : hash(e));
+            for (org.apache.jena.graph.Node e : SeqTerms.elements(n)) {
+                h = h * 31 + (SeqTerms.isUndef(e) ? 53 : hash(e));
             }
         } else {
             h = poly(29, n.toString());

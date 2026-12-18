@@ -6,6 +6,13 @@ brought and what a reader must rebuild.
 
 ## Unreleased, branch `rdfarray` - format v7 (2026-11), merged onto `master` 2026-12-18
 
+* **`SeqTerms` is BeakGraph's only door to the fork's sequence API** (STOCKJENA.md, step 1). No
+  change in behaviour. The other 26 classes that called `isNodeSeq`, `getSeq`, `isNodeUndef`,
+  `Node.UNDEF` or `NodeFactory.createSeqNode` (88 calls), `ResultCache`'s `OpUnnest`, and the tests
+  now ask `SeqTerms`, which gains `create(Node...)`, `gap()`, `gap(Var)` and `unnestExprs`. Against
+  stock Jena 6.3.0 only `SeqTerms` and `InitBeakGraph` fail to compile (`InitBeakGraph` sets the
+  fork's switch itself; through `SeqTerms` it could deadlock at start-up), so moving to stock Jena
+  starts in those two classes.
 * **rdf-array is off by default** (from the merge onto `master`). `-rdfarray true`, the system
   property `jena.rdfarray=true` or `SeqTerms.setEnabled(true)` turns it on. Without them BeakGraph
   reads collections as `rdf:first`/`rdf:rest` lists and writes format v6, as before rdf-array.

@@ -3,6 +3,7 @@ package com.ebremer.beakgraph.core.fuseki;
 import com.ebremer.beakgraph.core.RelativeIRIResolver;
 import com.ebremer.beakgraph.core.BGDatasetGraph;
 import com.ebremer.beakgraph.core.NodeTable;
+import com.ebremer.beakgraph.core.lib.SeqTerms;
 import com.ebremer.beakgraph.hdf5.jena.NodeId;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -270,7 +271,7 @@ public final class BGSparqlService {
         var it = m.listStatements();
         while (it.hasNext()) {
             org.apache.jena.graph.Node o = it.next().getObject().asNode();
-            if (o.isTripleTerm() || o.isNodeSeq()) {
+            if (o.isTripleTerm() || SeqTerms.isSeq(o)) {
                 return true;
             }
         }

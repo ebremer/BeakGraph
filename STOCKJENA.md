@@ -89,9 +89,13 @@ The spike defines the term on stock `Node_Ext` and runs it through stock Jena 6.
 - `Node_Ext.equals` and `hashCode` are the list's. A list of nodes compares by value, which is what
   rdf-array's value semantics ask (RDFARRY.md D2) and what in-memory graphs need.
 - `SeqTerms` keeps its methods (`isSeq`, `elements`, `create`, `view`, `UNDEF`, `isUndef`, `walk`) on the new
-  classes. BeakGraph calls the fork's API directly 95 times in 27 files (`isNodeSeq`, `getSeq`,
-  `isNodeUndef`, `Node.UNDEF`), and `OpUnnest` and `Node_SeqGap` in 2 more. Step 1 routes all of them
-  through `SeqTerms` while still on the fork, so the swap in step 2 touches one class.
+  classes. BeakGraph called the fork's API directly 88 times in 26 files (`isNodeSeq`, `getSeq`,
+  `isNodeUndef`, `Node.UNDEF`; the plan first said 95), and `OpUnnest` in one more. Step 1 (done) routed all of them through
+  `SeqTerms` while still on the fork, the tests' uses too, with `SeqTerms.gap` for `Node_SeqGap` and
+  `SeqTerms.unnestExprs` for `OpUnnest`. Against stock Jena only `SeqTerms` and `InitBeakGraph` fail to
+  compile. `InitBeakGraph` sets the fork's switch itself: Jena's start-up runs it, and `SeqTerms` starts
+  Jena as it initializes, so going through `SeqTerms` could deadlock two threads. Step 2 gives the switch
+  a home of its own that `InitBeakGraph` can set the same way.
 
 ### 2.2 Parsers (S2)
 
@@ -214,8 +218,8 @@ the copies show what is needed, and the plan does not depend on them.
 
 | Step | What | Size | Needs | Delivers |
 |---|---|---|---|---|
-| 1 | All sequence access through `SeqTerms` (95 calls in 27 files; `OpUnnest`, `Node_SeqGap`), on the fork | S | — | no change in behaviour; the swap touches one class |
-| 2 | Branch `stockjena`: stock Jena 6.3.0 in `pom.xml`; `SeqNode`/`UndefNode`; the reader's lazy view, the writers' ingest, `NodeComparator` and `-verify` on them | M | 1 | stores built through the API, byte for byte as the fork's |
+| 1 | **Done 2026-12-18.** All sequence access through `SeqTerms` (88 calls in 26 files, `OpUnnest` in `ResultCache`; the tests' in 15 more), on the fork | S | — | no change in behaviour. Against stock 6.3.0 the main code fails to compile only in `SeqTerms` and `InitBeakGraph`, and the tests compile: the swap touches those two classes |
+| 2 | Branch `stockjena`: stock Jena 6.3.0 in `pom.xml`; `SeqNode`/`UndefNode`; the switch's state in BeakGraph (§2.1); the reader's lazy view, the writers' ingest, `NodeComparator` and `-verify` on them | M | 1 | stores built through the API, byte for byte as the fork's |
 | 3 | The readers (§2.2), registered when on | M | 2 | v7 stores from Turtle, TriG, N-Triples and N-Quads files, byte for byte as the fork's |
 | 4 | The rewrite (§2.3), the `bg:` functions, `bg:members`, `bg:match` (§2.4) | L | 2 | the rdf-array contrib SPARQL suite over stores, as today (340 of 349) |
 | 5 | Order and comparison (§2.5) | S | 4 | `ORDER BY`, top N and `<` on sequences |

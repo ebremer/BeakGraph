@@ -9,7 +9,11 @@ import org.apache.jena.graph.NodeFactory;
  * BeakGraph's one door to RDF-array sequences ({@code ( e1 e2 ... )}) and
  * their empty slots ({@code undef}), the terms of Jena's {@code rdf-array}
  * branch (RDFARRY.md §3.1). Everything else in BeakGraph asks this class, so a
- * rename upstream, or the terms' arrival in stock Jena, changes one file.
+ * rename upstream, or the terms' arrival in stock Jena, changes one file. That
+ * includes the gaps of a sequence pattern ({@link #gap()}), SPARQL-array's
+ * {@code UNNEST} ({@link #unnestExprs}) and the switch ({@link #enabled()});
+ * only {@link InitBeakGraph}, which sets the switch's default at Jena's
+ * start-up, names the fork's switch itself.
  *
  * <p>A sequence is an RDF term: it may stand as an object, or as an element of
  * a sequence, and nowhere else (rdf-array's data model of 2026-11-03;
@@ -79,6 +83,32 @@ public final class SeqTerms {
         return ((org.apache.jena.sparql.core.Node_SeqGap) gap).getVar();
     }
 
+    /** The anonymous gap {@code ...} of a sequence pattern. */
+    public static Node gap() {
+        return org.apache.jena.sparql.core.Node_SeqGap.create();
+    }
+
+    /** The named gap {@code ...?rest} of a sequence pattern, binding {@code var}. */
+    public static Node gap(org.apache.jena.sparql.core.Var var) {
+        return org.apache.jena.sparql.core.Node_SeqGap.create(var);
+    }
+
+    /**
+     * Gives {@code action} the expression of each {@code UNNEST(e AS ?x AT ?i)}
+     * in {@code op}, at every depth but inside an expression (as Jena's
+     * {@code walker.Walker.walk(Op, OpVisitor)}). For a walker that sees only
+     * stock SPARQL's operators and so passes an UNNEST by.
+     */
+    public static void unnestExprs(org.apache.jena.sparql.algebra.Op op,
+                                   java.util.function.Consumer<org.apache.jena.sparql.expr.Expr> action) {
+        org.apache.jena.sparql.algebra.walker.Walker.walk(op, new org.apache.jena.sparql.algebra.OpVisitorBase() {
+            @Override
+            public void visit(org.apache.jena.sparql.algebra.op.OpUnnest u) {
+                action.accept(u.getExpr());
+            }
+        });
+    }
+
     /** The elements of sequence {@code seq}, in order; a slot is {@link #UNDEF}. Unmodifiable. */
     public static List<Node> elements(Node seq) {
         return seq.getSeq();
@@ -86,6 +116,11 @@ public final class SeqTerms {
 
     /** The sequence of {@code elements} (copied). */
     public static Node create(List<Node> elements) {
+        return NodeFactory.createSeqNode(elements);
+    }
+
+    /** The sequence of {@code elements}, in order; none gives the empty sequence {@code ()}. */
+    public static Node create(Node... elements) {
         return NodeFactory.createSeqNode(elements);
     }
 

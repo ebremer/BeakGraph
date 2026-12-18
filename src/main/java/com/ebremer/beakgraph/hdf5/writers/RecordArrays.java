@@ -1,5 +1,6 @@
 package com.ebremer.beakgraph.hdf5.writers;
 
+import com.ebremer.beakgraph.core.lib.SeqTerms;
 import com.ebremer.beakgraph.hdf5.WritableGroup;
 import com.ebremer.beakgraph.store.StoreGroup;
 import com.ebremer.beakgraph.store.TypedArray;
@@ -292,10 +293,10 @@ final class RecordArrays {
      * fewer than {@code minLeaves} leaves.
      */
     static RecRow probe(long objectId, Node seq, SequenceArrays.TimeUnit unit, int minLeaves) {
-        if (!seq.isNodeSeq() || seq.getSeq().isEmpty()) {
+        if (!SeqTerms.isSeq(seq) || SeqTerms.elements(seq).isEmpty()) {
             return null;
         }
-        List<Node> elements = seq.getSeq();
+        List<Node> elements = SeqTerms.elements(seq);
         List<Object> leaves = new ArrayList<>();
         List<Sig> parts = new ArrayList<>(elements.size());
         for (Node e : elements) {
@@ -371,12 +372,12 @@ final class RecordArrays {
     }
 
     private static Sig sigOf(Node e, SequenceArrays.TimeUnit unit, List<Object> leaves) {
-        if (e.isNodeUndef()) {
+        if (SeqTerms.isUndef(e)) {
             leaves.add(null);
             return Slot.SLOT;
         }
-        if (e.isNodeSeq()) {
-            List<Node> elements = e.getSeq();
+        if (SeqTerms.isSeq(e)) {
+            List<Node> elements = SeqTerms.elements(e);
             if (elements.isEmpty()) {
                 return null;
             }

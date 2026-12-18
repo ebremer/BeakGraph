@@ -2,6 +2,7 @@ package com.ebremer.beakgraph.core.fuseki;
 
 import com.ebremer.beakgraph.core.BGDatasetGraph;
 import com.ebremer.beakgraph.core.BeakGraph;
+import com.ebremer.beakgraph.core.lib.SeqTerms;
 import com.github.benmanes.caffeine.cache.Cache;
 import com.github.benmanes.caffeine.cache.Caffeine;
 import java.io.ByteArrayOutputStream;
@@ -164,11 +165,11 @@ final class ResultCache {
             }
             @Override public void visit(OpOrder o) { exprs.walk(o.getConditions()); }
             @Override public void visit(OpTopN t) { exprs.walk(t.getConditions()); }
-            // SPARQL-array's UNNEST and SPARQL-CDT's UNFOLD each hold an
-            // expression of their own: UNNEST(SEQ(RAND()) AS ?x) is not stable.
-            @Override public void visit(org.apache.jena.sparql.algebra.op.OpUnnest u) { exprs.walk(u.getExpr()); }
+            // SPARQL-CDT's UNFOLD holds an expression of its own, and so does
+            // SPARQL-array's UNNEST (below): UNNEST(SEQ(RAND()) AS ?x) is not stable.
             @Override public void visit(org.apache.jena.sparql.algebra.op.OpUnfold u) { exprs.walk(u.getExpr()); }
         });
+        SeqTerms.unnestExprs(op, exprs::walk);
     }
 
     /** Marks a function whose value can change between runs, looking into EXISTS as well. */

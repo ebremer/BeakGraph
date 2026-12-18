@@ -155,7 +155,7 @@ public final class TermKey {
         if (n.isTripleTerm()) {
             return new Place(TRIPLE_TERM, 0);
         }
-        if (n.isNodeSeq()) {
+        if (SeqTerms.isSeq(n)) {
             return new Place(SEQUENCE, 0);
         }
         return new Place(NOT_A_TERM, 0);

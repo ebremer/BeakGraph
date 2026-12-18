@@ -3,6 +3,7 @@ package com.ebremer.beakgraph.hdf5.readers;
 import com.ebremer.beakgraph.core.GSPODictionary;
 import com.ebremer.beakgraph.core.Dictionary;
 import com.ebremer.beakgraph.Params;
+import com.ebremer.beakgraph.core.lib.SeqTerms;
 import com.ebremer.beakgraph.hdf5.BitPackedUnSignedLongBuffer;
 import com.ebremer.beakgraph.store.StoreGroup;
 import com.github.benmanes.caffeine.cache.Cache;
@@ -497,7 +498,7 @@ public class PositionalDictionaryReader implements GSPODictionary {
             public long search(Node element) {
                 // Triple terms and sequences live in the literals section too
                 // (a band and its suffix), so they share the literal routing here.
-                if (element.isLiteral() || element.isTripleTerm() || element.isNodeSeq()) {
+                if (element.isLiteral() || element.isTripleTerm() || SeqTerms.isSeq(element)) {
                     // No literals section: every literal ranks after the whole
                     // entity block, so the insertion point is maxEntityId + 1 -
                     // exactly what a present-but-smaller section would answer.

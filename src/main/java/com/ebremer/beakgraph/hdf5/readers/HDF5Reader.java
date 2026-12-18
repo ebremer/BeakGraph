@@ -1,5 +1,6 @@
 package com.ebremer.beakgraph.hdf5.readers;
 
+import com.ebremer.beakgraph.core.lib.SeqTerms;
 import org.apache.jena.shared.ClosedException;
 import com.ebremer.beakgraph.Params;
 import com.ebremer.beakgraph.core.GSPODictionary;
@@ -551,7 +552,7 @@ public class HDF5Reader implements BGReader {
     private Iterator<BindingNodeId> readUnion(java.util.PrimitiveIterator.OfLong graphIds, BindingNodeId bnid, Triple triple, ExprList filter, NodeTable nodeTable,
             com.ebremer.beakgraph.hdf5.jena.SequenceCandidates restriction) {
         Node object = triple.getObject();
-        if (object.isNodeSeq() && com.ebremer.beakgraph.core.lib.SeqTerms.isPattern(object)) {
+        if (SeqTerms.isSeq(object) && SeqTerms.isPattern(object)) {
             // A sequence pattern (RDFARRY.md §3.7): the union's triples first, each once, then the match. A
             // dedup on the pattern's variables would merge a gap's placements, and the distinct triples that
             // match alike when a variable bound already passes a slot. The scan of each graph reads only the
