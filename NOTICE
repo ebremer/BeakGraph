@@ -26,7 +26,9 @@ This product bundles third-party code:
 * src/main/java/com/ebremer/beakgraph/rdfarray/SeqFunctions.java and
   SequencePatterns.java - the sequence functions, the pattern matching and
   UNNEST of Jena's rdf-array branch (SeqFunctions, E_MkSeq, SolverRX3,
-  QueryIterUnnest), adapted (Apache License 2.0; ASF headers retained).
+  QueryIterUnnest), adapted; SeqOrder.java - Jena 6.3.0's order of rows and its
+  MIN and MAX (BindingComparator, AggMinBase, AggMaxBase), with that branch's
+  order of sequences (NodeCmp) (Apache License 2.0; ASF headers retained).
 * src/test/java/com/ebremer/beakgraph/rdfarray/UndefSlotsStoreTest.java,
   SequenceQueriesStoreTest.java, ArraySyntaxExamplesStoreTest.java and
   RdfArrayReadersTest.java - Apache Jena's rdf-array branch tests TestUndefSlots,

@@ -4,7 +4,7 @@
   Jena fork (`6.3.0-array-SNAPSHOT`, the `rdf-array` branch of `ebremer/jena`; TWOJENAS.md, RDFARRY.md §3.1).
 - Goal: build BeakGraph on **stock Jena from Maven Central**, and carry rdf-array inside BeakGraph. BeakGraph
   registers its own pieces through Jena's extension points, and the switch is whether they are registered.
-- Status: in progress. Step 1 is on `master`; steps 2 to 4 are on branch `stockjena`, which builds on stock
+- Status: in progress. Step 1 is on `master`; steps 2 to 5 are on branch `stockjena`, which builds on stock
   Jena 6.3.0 (§4). A spike against stock Jena 6.3.0 (`tools/stockjena-spike`, results in Appendix A) shows what
   stock Jena does with a sequence term, and which of its failures BeakGraph can fix from outside.
 
@@ -33,7 +33,7 @@ writers (`sparql/results.rs`, 739). It passes the rdf-array suite's 197 SPARQL t
 | S2 | **Turtle, TriG, N-Triples, N-Quads**: BeakGraph's own readers, adapted from stock's with the fork's sequence rule, registered for those languages with `RDFParserRegistry` when rdf-array is on. | §2.2 |
 | S3 | **SPARQL-array is rewritten into stock SPARQL** (ARQ syntax) before the stock parser reads it, as BeakGraph-rs does. Sequence patterns become a property function, `UNNEST` a `LATERAL` group with a property function, and the sequence functions, indexes and slices become `bg:` functions. | §2.3 |
 | S4 | **Matching** is the `bg:match` property function: BeakGraph's id-level `SequenceMatcher` over a store, and a term-level matcher elsewhere. | §2.4 |
-| S5 | **Order and comparison**: `ORDER BY` through BeakGraph's `OpExecutor` (`OpOrder`, `OpTopN`). `<`, `<=`, `>`, `>=` through subclasses of Jena's comparison expressions, put in by an algebra transform, so `FilterBounds` still recognises them. | §2.5 |
+| S5 | **Order**: `ORDER BY` through BeakGraph's `OpExecutor` (`OpOrder`, `OpTopN`), and `MIN` and `MAX` in the same order. `<`, `<=`, `>` and `>=` between sequences stay the error they are in stock Jena and on the fork. | §2.5 |
 | S6 | **Output**: BeakGraph's results writers (JSON, XML, CSV, TSV), registered with `RowSetWriterRegistry`. Its RDF writers use a formatter that spells a sequence (N-Triples, N-Quads, Turtle and TriG blocks; a Turtle pretty writer for the endpoint's graphs). | §2.6 |
 | S7 | **CONSTRUCT and DESCRIBE** are answered by BeakGraph over the Graph API. Stock template filling drops the term, and stock DESCRIBE goes through the Model API, which refuses it. | §2.7 |
 | S8 | **The switch is registration.** On: BeakGraph's readers, functions, property functions and writers are registered. Off: stock's. `InitBeakGraph` applies it at Jena's start-up, as it applies the default today. | §2.8 |
@@ -67,7 +67,8 @@ The spike defines the term on stock `Node_Ext` and runs it through stock Jena 6.
 | Stock Jena | Fix | Hook |
 |---|---|---|
 | `ORDER BY` over sequences throws `ARQInternalErrorException` (`NodeCmp.compareRDFTerms`) | sort with BeakGraph's comparator | an `OpExecutor` in the dataset's context (`QC.setFactory`), for `OpOrder` and `OpTopN` |
-| `<` on sequences is an error, so the `FILTER` drops every row | evaluate it | a subclass of `E_LessThan` (and the other three) put in by an algebra transform; `eval(NodeValue, NodeValue)` is not final |
+| `MIN` and `MAX` over sequences fail the query, as `ORDER BY` does | the same comparator | an aggregate of BeakGraph's in place of Jena's, when `OpGroup` runs |
+| `<` on sequences is an error, so the `FILTER` drops every row | none: the fork does the same (§2.5) | a subclass of `E_LessThan` would do it, as the spike shows |
 | N-Triples, Turtle (pretty and blocks) writers throw `Unknown node type` | spell the sequence | a `NodeFormatterNT` / `NodeFormatterTTL` subclass (`format` is not final); `StreamRDFWriter.register`, `RDFWriterRegistry.register` |
 | JSON results write `"o": { }`, XML leaves the value out, CSV writes `?`, TSV throws | write `seq` and `undef` as rdf-array's results table says | `RowSetWriterRegistry.register`. The per-value methods are private, so the four writers are adapted copies |
 | CONSTRUCT drops every triple holding a sequence (`TemplateLib`, `NodeUtils.isValidAsRDF`) | fill the template in BeakGraph | the endpoint's CONSTRUCT path (`BGSparqlService`) |
@@ -177,13 +178,19 @@ The rewrite reads a query with SPARQL-array's grammar and writes stock SPARQL (A
 
 ### 2.5 Order and comparison (S5)
 
-- `OpExecutorBG` sorts `OpOrder` and `OpTopN` with a comparator that is stock's for every other term and
-  rdf-array's for sequences: after all other terms, element by element, a slot before every term, a proper
-  prefix first (RDFARRY.md §3.3).
-- `QueryEngineBG` replaces `E_LessThan`, `E_LessThanOrEqual`, `E_GreaterThan` and `E_GreaterThanOrEqual` by
-  subclasses that compare two sequences and defer to stock otherwise. They are still instances of stock's
-  classes, so `FilterBounds` keeps its range hints; it gives none around a sequence constant now either.
+- Step 5 (done): `OpExecutorBG` sorts `OpOrder` and `OpTopN` with `SeqOrder`, which is stock's comparison for
+  every other pair of terms and the fork's for sequences: after all other terms, element by element, a slot
+  before every term, a proper prefix first. Elements compare by their syntax, as on the fork, so `( 1 10 )`
+  comes before `( 1 2 )`. (A store's own order, RDFARRY.md §3.3, compares them by value; a query does not see it.)
+- `MIN` and `MAX` use the same order, on ids (`GroupOnIds`) and in Jena's own grouping. The plan had missed
+  them: the fork's change to `NodeCmp` covered them without a word, and on stock the whole query failed.
+- **`<`, `<=`, `>` and `>=` between sequences stay an error,** and a `FILTER` with one drops its row. The plan was
+  to evaluate them. The fork does not, nor does BeakGraph-rs, and rdf-array does not define them.
 - `=` and `!=` need nothing: the term compares by value.
+- **A long sequence is not read to say how long it is.** Jena keeps the values it makes in a cache, by their
+  hash, and a sequence's hash reads every element, which a store decodes as they are read. The fork keeps
+  sequences out of that cache. `SeqFunctions` and `SeqOrder` wrap a sequence without it, and the `BIND` of an
+  `UNNEST(?seq AS …)` goes once the query is planned.
 
 ### 2.6 Output (S6)
 
@@ -253,7 +260,7 @@ the copies show what is needed, and the plan does not depend on them.
 | 2 | **Done 2026-12-18, branch `stockjena`.** Stock Jena 6.3.0 in `pom.xml`; `SeqNode`/`UndefNode`/`GapNode`; the switch's state in BeakGraph (§2.1); the reader's lazy view, the writers' ingest, `NodeComparator` and `-verify` on them | M | 1 | stores the fork wrote read the same on stock Jena: the 2026-12-18 corpus built by the fork with rdf-array on, four ways (plain, `-arrays`, `-arrays-only`, `-seqindex`; 2,264 stores each, 60 of them v8), gives the same quads in the same order (74,103, 586 of them with a sequence object; 74,114 and 597 with `-arrays-only`), every sequence is found again from a copy of it but in the 6 stores (3 with `-arrays-only`) where BG-465 stops the lookup on both builds, and `-verify -deep` gives the same verdicts. The writers cannot be compared yet: every engine reads its input through a Jena parser, and a parser of sequences is step 3 |
 | 3 | **Done 2026-12-18, branch `stockjena`.** The readers (§2.2), registered when on; `SeqTerms.setEnabled` and `InitBeakGraph` register them (part of step 8) | M | 2 | stores byte for byte as the fork's. rdf-array on: the 2026-12-18 corpus four ways (plain, `-arrays`, `-arrays-only`, `-seqindex`), 2,264 stores each; its rdf-array files and Jena's Turtle tests on all six engines, four ways each, 1,632 stores. Off: 2,194 stores. No store differs, none is missing on either side, and the files refused are refused with the same errors |
 | 4 | **Done 2026-12-18, branch `stockjena`.** The rewrite (§2.3), the `bg:` functions, `bg:members`, `bg:match` (§2.4), folded back into the graph pattern on a store | L | 2 | SPARQL-array over stores. 119 queries, the contrib suite's and others on empty slots, joins and filters, over 45 stores (plain, `-seqindex`, `-arrays-only`): 5,355 answers, the fork's but in 17 queries. One needs step 5. In the other 16 the fork is wrong (TODO.md BG-466): the 12 with a filter were checked against the query's unfiltered rows. The contrib suite's own count waits for step 6, which reads its expected results |
-| 5 | Order and comparison (§2.5) | S | 4 | `ORDER BY`, top N and `<` on sequences |
+| 5 | **Done 2026-12-18, branch `stockjena`.** Order (§2.5): `ORDER BY`, top N, `MIN` and `MAX` | S | 4 | sequences in order as on the fork: 19 queries added to step 4's comparison, rows in their order, over 46 stores, agree on every one; in all 6,348 answers, and only the 16 queries the fork has wrong differ |
 | 6 | Output (§2.6): results writers, RDF writers, `-export` | M | 2 | the endpoint's answers in every format, and exports, byte for byte as the fork's |
 | 7 | CONSTRUCT and DESCRIBE (§2.7) | S | 4, 6 | the endpoint's graph answers |
 | 8 | The switch as registration (§2.8) | S | 3-7 | off is stock Jena exactly |
@@ -266,7 +273,10 @@ the main test run has 491 of 3,249 tests failing, and every one needs a later st
 (step 7). The `rdfarray-off` run passes except for its two tests that turn rdf-array on and parse
 sequences (step 3): the W3C RDF 1.2 and SPARQL 1.2 suites pass on stock Jena with rdf-array off.
 
-After step 4 the main run has 91 of 3,397 tests failing: 10 wait for step 5 (`ORDER BY`), 69 for step 6
+After step 5 the main run has 81 of 3,405 tests failing: 69 wait for step 6 and 12 for step 7. The
+`rdfarray-off` run passes.
+
+After step 4 the main run had 91 of 3,397 tests failing: 10 wait for step 5 (`ORDER BY`), 69 for step 6
 (expected results and exports that hold sequences) and 12 for step 7 (CONSTRUCT). The `rdfarray-off` run
 passes, 600 tests.
 
@@ -318,7 +328,9 @@ DESCRIBE 600. In all about 6,000, of which about 4,000 are adapted or ported.
   medians of three rounds beside the fork build: scans, filters and `UNNEST` of everything within 9% of it,
   `GROUP BY` and a join from `VALUES` faster. Planning a sequence pattern adds about 0.1 ms to a query, which
   only a lookup shows (0.10 ms → 0.20 ms); two `UNNEST`s with a filter on both positions take 1.4 to 2.1 ms
-  where the fork takes 0.9 to 1.1.
+  where the fork takes 0.9 to 1.1. After step 5, on 20 sequences of 100,000 elements: `SEQLEN`, an index, a
+  slice, `ORDER BY` and `MAX` in 0.5 to 1.7 ms on both builds, and `UNNEST` of all two million members 1.2 s on
+  both.
 - **`LATERAL` and property functions instead of `OpUnnest`.** Speed must be measured (§5). The filter
   placement the fork added for `UNNEST` moves into the rewrite.
 - **The copies drift.** Adapted parsers and writers must be re-synced with each Jena release, though that is
@@ -382,7 +394,7 @@ the fork on the class path. Run with `mvn -q dependency:build-classpath -Dmdep.o
 | `Node_SeqGap` | an IRI in the property function's arguments | `bg:gap`, `bg:gapVar` |
 | `SolverRX3`, `SolverRX4` (sequence patterns) | `PropertyFunctionRegistry` | `bg:match`: `SequenceMatcher` on ids, a term-level matcher elsewhere |
 | `OpVars`, `VarFinder` (a slot leaves a variable unbound) | — (stock already handles property functions) | BeakGraph's planner, as now |
-| `NodeCmp`, `NodeValue` (order, `<`) | `QC.setFactory`; subclasses of the comparison expressions | `OpExecutorBG`, a transform in `QueryEngineBG` |
+| `NodeCmp`, `NodeValue` (order; sequences not cached) | `QC.setFactory` | `SeqOrder`, in `OpExecutorBG` and `GroupOnIds`; `SeqFunctions.value` |
 | `NodeUtils.isValidAsRDF`, `TemplateLib` (CONSTRUCT) | — | template filling in `BGSparqlService` |
 | `RowSetWriterJSON`, `XML`, `CSV`, `TSV` and the readers | `RowSetWriterRegistry` | adapted writers |
 | `NodeFormatterBase`, `NodeFmtLib` | `StreamRDFWriter.register`, `RDFWriterRegistry.register` | formatter subclasses |

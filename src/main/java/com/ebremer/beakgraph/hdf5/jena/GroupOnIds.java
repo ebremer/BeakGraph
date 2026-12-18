@@ -216,9 +216,9 @@ public final class GroupOnIds {
             } else if (type == AggAvg.class) {
                 specs[i] = new Spec(Kind.AVG, out, null, new AggSum(expr), agg, states++);
             } else if (type == AggMin.class) {
-                specs[i] = new Spec(Kind.MIN, out, null, agg, agg, states++);
+                specs[i] = new Spec(Kind.MIN, out, null, com.ebremer.beakgraph.rdfarray.SeqOrder.withSequences(agg), agg, states++);
             } else if (type == AggMax.class) {
-                specs[i] = new Spec(Kind.MAX, out, null, agg, agg, states++);
+                specs[i] = new Spec(Kind.MAX, out, null, com.ebremer.beakgraph.rdfarray.SeqOrder.withSequences(agg), agg, states++);
             } else {
                 return null;
             }
@@ -401,8 +401,8 @@ public final class GroupOnIds {
             }
             result = switch (kind) {
                 case COUNTED, SUM, AVG -> XSDFuncOp.numAdd(value, result);
-                case MIN -> (NodeValue.compareAlways(result, value) > 0) ? value : result;
-                case MAX -> (NodeValue.compareAlways(result, value) < 0) ? value : result;
+                case MIN -> (com.ebremer.beakgraph.rdfarray.SeqOrder.compareAlways(result, value) > 0) ? value : result;
+                case MAX -> (com.ebremer.beakgraph.rdfarray.SeqOrder.compareAlways(result, value) < 0) ? value : result;
                 default -> throw new IllegalStateException(kind.toString());
             };
         }

@@ -124,7 +124,7 @@ public class OpExecutorBG extends OpExecutor {
             }
             input = peek;
         }
-        return super.execute(opGroup, input);
+        return super.execute(com.ebremer.beakgraph.rdfarray.SeqOrder.withSequences(opGroup), input);
     }
 
     @Override
@@ -152,6 +152,21 @@ public class OpExecutorBG extends OpExecutor {
             return executeBGP(graph, opBGP, input, opFilter.getExprs(), execCxt);
         }
         return super.execute(opFilter, input);
+    }
+
+    @Override
+    protected QueryIterator execute(org.apache.jena.sparql.algebra.op.OpOrder opOrder, QueryIterator input) {
+        // As OpExecutor's, in an order that has a place for sequences (SeqOrder).
+        return org.apache.jena.sparql.engine.iterator.QueryIterSort.create(exec(opOrder.getSubOp(), input),
+                com.ebremer.beakgraph.rdfarray.SeqOrder.comparator(opOrder.getConditions(), execCxt), execCxt);
+    }
+
+    @Override
+    protected QueryIterator execute(org.apache.jena.sparql.algebra.op.OpTopN opTop, QueryIterator input) {
+        boolean distinct = opTop.getSubOp() instanceof OpDistinct;
+        Op sub = distinct ? ((OpDistinct) opTop.getSubOp()).getSubOp() : opTop.getSubOp();
+        return org.apache.jena.sparql.engine.iterator.QueryIterTopN.create(exec(sub, input),
+                com.ebremer.beakgraph.rdfarray.SeqOrder.comparator(opTop.getConditions(), execCxt), opTop.getLimit(), distinct, execCxt);
     }
 
     @Override

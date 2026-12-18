@@ -36,6 +36,7 @@ import org.apache.jena.sparql.expr.Expr;
 import org.apache.jena.sparql.expr.ExprEvalException;
 import org.apache.jena.sparql.expr.ExprList;
 import org.apache.jena.sparql.expr.NodeValue;
+import org.apache.jena.sparql.expr.nodevalue.NodeValueNode;
 import org.apache.jena.sparql.function.Function;
 import org.apache.jena.sparql.function.FunctionEnv;
 import org.apache.jena.sparql.function.FunctionRegistry;
@@ -88,10 +89,26 @@ public final class SeqFunctions {
         public NodeValue exec(Binding binding, ExprList args, String uri, FunctionEnv env) {
             List<NodeValue> values = new ArrayList<>(args.size());
             for (Expr e : args) {
-                values.add(e.eval(binding, env));
+                values.add(value(e, binding, env));
             }
             return body.eval(values);
         }
+    }
+
+    /**
+     * {@code e} in {@code binding}. A variable's sequence is wrapped as it is: {@code NodeValue.makeNode} keeps
+     * values in a cache by the node's hash, and a sequence's hash reads every element, which a store decodes
+     * as they are read.
+     */
+    static NodeValue value(Expr e, Binding binding, FunctionEnv env) {
+        if (e.isVariable() && binding != null && SeqTerms.isSeq(binding.get(e.asVar()))) {
+            return new NodeValueNode(binding.get(e.asVar()));
+        }
+        return e.eval(binding, env);
+    }
+
+    private static NodeValue value(Node n) {
+        return SeqTerms.isSeq(n) ? new NodeValueNode(n) : NodeValue.makeNode(n);
     }
 
     /** {@code SEQ(...)}: {@code undef}, and a variable alone that is not bound, is an empty slot; any other error is one. */
@@ -107,10 +124,10 @@ public final class SeqFunctions {
                     elements.add(SeqTerms.UNDEF);
                     continue;
                 }
-                Node n = e.eval(binding, env).asNode();
+                Node n = value(e, binding, env).asNode();
                 elements.add(isWord(n, SeqVocab.UNDEF) ? SeqTerms.UNDEF : n);
             }
-            return NodeValue.makeNode(SeqTerms.create(elements));
+            return value(SeqTerms.create(elements));
         }
     }
 
@@ -137,7 +154,7 @@ public final class SeqFunctions {
         if (SeqTerms.isUndef(e)) {
             throw new ExprEvalException("index: empty slot: " + index);
         }
-        return NodeValue.makeNode(e);
+        return value(e);
     }
 
     /** {@code seq[from...to]}, both included, from 1, clamped to the sequence; {@link SeqVocab#END} is an end not written. */
@@ -147,7 +164,7 @@ public final class SeqFunctions {
         int to = isWord(nvTo.asNode(), SeqVocab.END) ? elements.size() : bound(nvTo, 0);
         int start = Math.min(from - 1, elements.size());
         int end = Math.min(to, elements.size());
-        return NodeValue.makeNode(SeqTerms.create(start >= end ? List.<Node>of() : elements.subList(start, end)));
+        return value(SeqTerms.create(start >= end ? List.<Node>of() : elements.subList(start, end)));
     }
 
     private static int bound(NodeValue nv, int least) {
@@ -176,7 +193,7 @@ public final class SeqFunctions {
                 continue;
             }
             try {
-                if (NodeValue.sameValueAs(needle, NodeValue.makeNode(e))) {
+                if (NodeValue.sameValueAs(needle, value(e))) {
                     return true;
                 }
             } catch (ExprEvalException notComparable) {

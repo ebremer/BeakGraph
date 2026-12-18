@@ -32,6 +32,7 @@ import org.apache.jena.sparql.algebra.optimize.TransformPropertyFunction;
 import org.apache.jena.sparql.algebra.walker.Walker;
 import org.apache.jena.sparql.core.BasicPattern;
 import org.apache.jena.sparql.core.Var;
+import org.apache.jena.sparql.core.VarExprList;
 import org.apache.jena.sparql.engine.binding.Binding;
 import org.apache.jena.sparql.expr.ExprList;
 import org.apache.jena.sparql.expr.ExprVars;
@@ -294,6 +295,22 @@ public final class SeqAlgebra {
 
         @Override
         public Op transform(OpPropFunc pf, Op sub) {
+            if (is(pf, SeqVocab.MEMBERS) && Var.isVar(pf.getSubjectArgs().getArg())) {
+                // UNNEST(?seq AS ...) was written with BIND(?seq AS ?u), which says where ?seq may come from.
+                // Planned, that is settled, and the BIND would have Jena hash the sequence: read ?seq itself.
+                Var u = Var.alloc(pf.getSubjectArgs().getArg());
+                Op filter = sub instanceof OpFilter ? sub : null;
+                Op below = filter == null ? sub : ((OpFilter) filter).getSubOp();
+                if (u.getVarName().startsWith(SparqlArrayRewriter.INTERNAL) && below instanceof OpExtend extend
+                        && extend.getVarExprList().getExpr(u) != null && extend.getVarExprList().getExpr(u).isVariable()) {
+                    Node seq = extend.getVarExprList().getExpr(u).asVar();
+                    VarExprList others = new VarExprList(extend.getVarExprList());
+                    others.remove(u);
+                    Op in = others.isEmpty() ? extend.getSubOp() : OpExtend.create(extend.getSubOp(), others);
+                    return new OpPropFunc(pf.getProperty(), new PropFuncArg(seq), pf.getObjectArgs(),
+                            filter == null ? in : OpFilter.filterBy(((OpFilter) filter).getExprs(), in));
+                }
+            }
             if (is(pf, SeqVocab.MATCH) && Var.isVar(pf.getSubjectArgs().getArg())) {
                 SequencePatterns.Read read = SequencePatterns.read(pf.getObjectArgs());
                 if (read.bound() == null || bound != null) {
