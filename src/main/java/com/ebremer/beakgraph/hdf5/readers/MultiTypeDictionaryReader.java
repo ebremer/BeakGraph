@@ -796,6 +796,16 @@ public class MultiTypeDictionaryReader extends AbstractDictionary {
         // lock: every concurrent search on the section would otherwise queue
         // behind the build.
         tieredIndex();
+        if (SeqTerms.isSeq(element)) {
+            // Its elements are looked up on the way, in this cache, and a mapping function may not touch the
+            // cache it runs in ("Recursive update", BG-465). Two threads may look one up twice, alike.
+            Long id = searchCache.getIfPresent(element);
+            if (id == null) {
+                id = searchFAST(element);
+                searchCache.put(element, id);
+            }
+            return id;
+        }
         return searchCache.get(element, this::searchFAST);
     }
 

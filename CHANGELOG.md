@@ -6,6 +6,12 @@ brought and what a reader must rebuild.
 
 ## Unreleased, branch `rdfarray` - format v7 (2026-11), merged onto `master` 2026-12-18
 
+* **A sequence written in a query is always found (BG-465).** Looking one up could fail with
+  `IllegalStateException: Recursive update` (HTTP 500 at the endpoint), even a plain
+  `?s :p ( 42 7 1 )`: its elements were looked up in the dictionary's search cache from inside that
+  cache's own computation, which Caffeine forbids. Whether it failed depended on the terms' hashes
+  and on what the cache held, so the same query could fail once and then work. `-verify -deep`
+  reported sound stores as damaged for the same reason. Stores are not affected.
 * **`SeqTerms` is BeakGraph's only door to the fork's sequence API** (STOCKJENA.md, step 1). No
   change in behaviour. The other 26 classes that called `isNodeSeq`, `getSeq`, `isNodeUndef`,
   `Node.UNDEF` or `NodeFactory.createSeqNode` (88 calls), `ResultCache`'s `OpUnnest`, and the tests
