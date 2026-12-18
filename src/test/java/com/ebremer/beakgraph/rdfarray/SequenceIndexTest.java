@@ -278,7 +278,7 @@ class SequenceIndexTest {
     }
 
     private static org.apache.jena.sparql.core.BasicPattern bgp(String body) {
-        org.apache.jena.sparql.algebra.Op op = org.apache.jena.sparql.algebra.Algebra.compile(
+        org.apache.jena.sparql.algebra.Op op = RdfArrayStores.algebra(
                 QueryFactory.create("PREFIX : <http://ex.org/>\n" + body, Syntax.syntaxARQ));
         while (!(op instanceof org.apache.jena.sparql.algebra.op.OpBGP)) {
             op = ((org.apache.jena.sparql.algebra.op.Op1) op).getSubOp();

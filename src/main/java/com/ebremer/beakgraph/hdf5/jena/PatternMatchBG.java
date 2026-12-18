@@ -56,7 +56,7 @@ public class PatternMatchBG {
      * run between the patterns of a BGP, since a later pattern may still
      * bind the variable; a store without slots keeps every placement.
      */
-    static boolean mayLeaveUnbound(BeakGraph graph) {
+    public static boolean mayLeaveUnbound(BeakGraph graph) {
         return !(graph.getReader() instanceof com.ebremer.beakgraph.hdf5.readers.HDF5Reader reader
                 && reader.getDictionary() instanceof com.ebremer.beakgraph.hdf5.readers.PositionalDictionaryReader dict
                 && dict.numSlots() == 0);
@@ -64,8 +64,8 @@ public class PatternMatchBG {
 
     /**
      * {@code bgp}, which holds a sequence pattern ({@code SeqTerms.isPattern}),
-     * solved by Jena's generic matcher - jena-array's {@code SolverRX3}, over
-     * this graph's {@code find} - in the order written, then {@code filter}
+     * solved on terms ({@code SequencePatterns.solve}, the Jena fork's
+     * {@code SolverRX3}), over this graph's {@code find}, in the order written, then {@code filter}
      * applied to every row: the route of {@link #DELEGATE_PROPERTY}, and the
      * reference the id-level {@link SequenceMatcher} answers as.
      */
@@ -74,7 +74,7 @@ public class PatternMatchBG {
         DELEGATED.incrementAndGet();
         ExecutionContext onGraph = (execCxt.getActiveGraph() == bGraph) ? execCxt
                 : ExecutionContext.copyChangeActiveGraph(execCxt, bGraph);
-        QueryIterator it = org.apache.jena.sparql.engine.main.solver.PatternMatchData.execute(bGraph, bgp, input, null, onGraph);
+        QueryIterator it = com.ebremer.beakgraph.rdfarray.SequencePatterns.solve(bGraph, bgp, input, onGraph);
         if (filter != null) {
             for (Expr e : filter) {
                 it = new org.apache.jena.sparql.engine.iterator.QueryIterFilterExpr(it, e, execCxt);

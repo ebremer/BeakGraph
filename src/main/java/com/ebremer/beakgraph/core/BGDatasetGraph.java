@@ -116,6 +116,9 @@ public class BGDatasetGraph extends DatasetGraphBase {
             org.apache.jena.sparql.function.FunctionRegistry global = org.apache.jena.sparql.function.FunctionRegistry.get();
             org.apache.jena.sparql.function.FunctionRegistry reg = org.apache.jena.sparql.function.FunctionRegistry.createFrom(global);
             reg.put(com.ebremer.ns.GEOF.sfIntersects.getURI(), com.ebremer.beakgraph.turbo.Intersects.class);
+            // SPARQL-array's functions, under BeakGraph's own IRIs: this copy is made once, whatever the switch
+            // says then, and only a query rewritten while rdf-array is on calls them.
+            com.ebremer.beakgraph.rdfarray.SeqFunctions.register(reg);
             return reg;
         }
     }

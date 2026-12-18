@@ -119,7 +119,10 @@ final class ResultCache {
         if (!(ds.asDatasetGraph() instanceof BGDatasetGraph dsg) || dsg.getBeakGraph() == null) return null;
         if (!stable(query)) return null;
         long store = STORES.get(dsg.getBeakGraph(), g -> NEXT_STORE.incrementAndGet());
-        return new Key(store, query.serialize(), (base == null) ? "" : base, format);
+        // The algebra as well: printed, rdf:first/rdf:rest triples become ( ... ), and the variable that names
+        // the list is left out, so two queries with different answers may print alike (stock Jena).
+        String text = query.serialize() + "\n" + Algebra.compile(query);
+        return new Key(store, text, (base == null) ? "" : base, format);
     }
 
     static Entry get(Key key) {

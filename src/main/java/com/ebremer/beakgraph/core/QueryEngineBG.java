@@ -1,5 +1,7 @@
 package com.ebremer.beakgraph.core;
 
+import com.ebremer.beakgraph.hdf5.jena.PatternMatchBG;
+import com.ebremer.beakgraph.rdfarray.SeqAlgebra;
 import org.apache.jena.sparql.graph.NodeTransformLib;
 import org.apache.jena.sparql.engine.iterator.QueryIterConvert;
 import org.apache.jena.sparql.engine.QueryIterator;
@@ -114,6 +116,8 @@ public final class QueryEngineBG extends QueryEngineMain {
     // the servlets' behaviour, now for any ARQ execution over the graph (BG-396).
     private final RelativeIRIResolver resolver;
     private final java.util.function.Predicate<Node> storedTerm;
+    /** Whether the store holds an empty slot, at which a sequence pattern leaves a variable unbound. */
+    private final boolean slots;
 
     private QueryEngineBG(Query query, DatasetGraph dsg, Binding input, Context context) {
         super(query, dsg, input, context);
@@ -121,6 +125,7 @@ public final class QueryEngineBG extends QueryEngineMain {
         BeakGraph bg = beakGraphOf(dsg);
         this.resolver = (bg == null) ? null : bg.resolver();
         this.storedTerm = (bg == null) ? null : bg.storedTerm();
+        this.slots = bg == null || PatternMatchBG.mayLeaveUnbound(bg);
     }
 
     private QueryEngineBG(Op op, DatasetGraph dsg, Binding input, Context context) {
@@ -129,6 +134,7 @@ public final class QueryEngineBG extends QueryEngineMain {
         BeakGraph bg = beakGraphOf(dsg);
         this.resolver = (bg == null) ? null : bg.resolver();
         this.storedTerm = (bg == null) ? null : bg.storedTerm();
+        this.slots = bg == null || PatternMatchBG.mayLeaveUnbound(bg);
     }
 
     /** The BeakGraph a dataset is built on: a BGDatasetGraph's own, else its (unwrapped) default graph. */
@@ -150,7 +156,12 @@ public final class QueryEngineBG extends QueryEngineMain {
 
     @Override
     protected Op modifyOp(Op op) {
-        Op out = MinusJoin.transform(PathMerge.transform(super.modifyOp(op)));
+        // Sequence patterns: property functions while Jena plans, then part of their graph pattern again (SeqAlgebra).
+        Op ready = SeqAlgebra.prepare(op, context, slots);
+        Op out = MinusJoin.transform(PathMerge.transform(super.modifyOp(ready)));
+        if (ready != op) {
+            out = SeqAlgebra.fold(out, slots);
+        }
         if (resolver != null) {
             out = NodeTransformLib.transform(resolver.absoluteToStorage(storedTerm), out);
         }

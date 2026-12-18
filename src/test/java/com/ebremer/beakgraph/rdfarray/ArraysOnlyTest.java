@@ -260,7 +260,7 @@ class ArraysOnlyTest {
         try (BeakGraph g = BG.getBeakGraph(out)) {
             assertTrue(dictionary(g).arraysOnly());
             String q = "SELECT * { ?t :league :east . ?t :emb ( ... \"42.25\"^^xsd:double ... ) }";
-            org.apache.jena.sparql.algebra.Op op = org.apache.jena.sparql.algebra.Algebra.compile(
+            org.apache.jena.sparql.algebra.Op op = RdfArrayStores.algebra(
                     QueryFactory.create(PREFIXES + q, Syntax.syntaxARQ));
             while (!(op instanceof org.apache.jena.sparql.algebra.op.OpBGP)) {
                 op = ((org.apache.jena.sparql.algebra.op.Op1) op).getSubOp();

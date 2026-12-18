@@ -596,7 +596,7 @@ public final class GraphVarBG {
         if (!(execCxt.getActiveGraph() instanceof BeakGraph active) || active.getReader() != reader) return null;
         if (!walkable(block, root)) return null;
         // A filter inside the block must not see ?g, and the walk binds it first: only where nothing inside could tell.
-        if (!plain && OpVars.mentionedVars(block).contains(graphVar)) return null;
+        if (!plain && OpVars.mentionedVars(com.ebremer.beakgraph.rdfarray.SeqAlgebra.exposed(block)).contains(graphVar)) return null;
         return new Site(graphVar, block, dsg, root, reader, dict);
     }
 

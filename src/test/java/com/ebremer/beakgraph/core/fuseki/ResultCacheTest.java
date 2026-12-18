@@ -301,6 +301,13 @@ class ResultCacheTest {
             assertEquals(a, ResultCache.key(one.getDataset(), q, base, "json"), "the same store, a new Dataset wrapper");
             assertNotEquals(a.store(), ResultCache.key(two.getDataset(), q, base, "json").store(), "the file opened again");
             assertNotEquals(a, ResultCache.key(one.getDataset(), q, base + "other", "json"), "another base");
+            // Stock Jena prints both of these as ?s ?p ( 1 ), and one answers with ?l, the other with ?m.
+            String ladder = "PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> "
+                    + "SELECT * { ?s ?p ?l . ?l rdf:first 1 ; rdf:rest rdf:nil }";
+            assertNotEquals(
+                    ResultCache.key(one.getDataset(), org.apache.jena.query.QueryFactory.create(ladder), base, "json"),
+                    ResultCache.key(one.getDataset(), org.apache.jena.query.QueryFactory.create(ladder.replace("?l", "?m")), base, "json"),
+                    "queries that print alike");
         }
         assertNull(ResultCache.key(DatasetFactory.create(), q, base, "json"), "not a BeakGraph store: never kept");
     }

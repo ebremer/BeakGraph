@@ -98,6 +98,12 @@ final class RdfArrayStores {
     }
 
     /** A query over {@code graph}'s store, through its own dataset (BeakGraph's executor). */
+    static org.apache.jena.sparql.algebra.Op algebra(org.apache.jena.query.Query q) {
+        // As BeakGraph's engine runs it: each sequence pattern in the triple it was written in (SeqAlgebra).
+        return SeqAlgebra.fold(SeqAlgebra.prepare(org.apache.jena.sparql.algebra.Algebra.compile(q),
+                org.apache.jena.query.ARQ.getContext().copy(), false), false);
+    }
+
     static QueryExecBuilder exec(Graph graph) {
         if (graph instanceof BeakGraph bg) {
             return QueryExec.dataset(bg.getDataset().asDatasetGraph());

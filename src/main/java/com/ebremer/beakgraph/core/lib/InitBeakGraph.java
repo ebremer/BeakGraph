@@ -8,8 +8,9 @@ import org.apache.jena.sys.JenaSubsystemLifecycle;
  *
  * <p>On stock Jena (STOCKJENA.md §2.8) this is where BeakGraph registers its
  * own readers, functions, property functions and writers when rdf-array is
- * on, and nothing when it is off. The readers are registered now
- * ({@link com.ebremer.beakgraph.rdfarray.RdfArrayReaders}); the rest come with
+ * on, and nothing when it is off. The readers
+ * ({@link com.ebremer.beakgraph.rdfarray.RdfArrayReaders}) and SPARQL-array
+ * ({@link com.ebremer.beakgraph.rdfarray.SparqlArray}) are registered now; the writers come with
  * the later steps of the plan. Jena runs it after its own subsystems (RIOT's
  * registries among them) and before it makes any parser or writer, because
  * Jena's entry classes start the system in their static initializers.
@@ -27,6 +28,7 @@ public final class InitBeakGraph implements JenaSubsystemLifecycle {
     public void start() {
         if (RdfArraySwitch.isEnabled()) {
             com.ebremer.beakgraph.rdfarray.RdfArrayReaders.apply(true);
+            com.ebremer.beakgraph.rdfarray.SparqlArray.apply(true);
         }
     }
 

@@ -133,7 +133,7 @@ class RdfArrayContribSuiteTest {
         WriterEngines.Engine engine = engine();
         Path nq = tmp.resolve(action.getFileName() + ".nq");
         try (var os = Files.newOutputStream(nq)) {
-            RDFDataMgr.write(os, parsed, Lang.NQUADS);
+            SeqIso.writeNQuads(os, parsed);
         }
         File dest = tmp.resolve(action.getFileName() + ".h5").toFile();
         String refused = refusedTerm(parsed);
@@ -331,7 +331,7 @@ class RdfArrayContribSuiteTest {
             String stem = "store-" + Integer.toHexString(key.hashCode());
             Path nq = tmp.resolve(stem + ".nq");
             try (var os = Files.newOutputStream(nq)) {
-                RDFDataMgr.write(os, dsg, Lang.NQUADS);
+                SeqIso.writeNQuads(os, dsg);
             }
             File dest = tmp.resolve(stem + "." + container).toFile();
             engine.buildStore(nq.toFile(), dest);

@@ -415,7 +415,6 @@ class UndefSlotsStoreTest {
     @Test public void sse_round_trip() {
         Op op = Algebra.compile(QueryFactory.create(PREFIX+"SELECT * { ?s :p (1 undef ?c) }"));
         assertEquals(op, SSE.parseOp(op.toString()));
-        assertEquals(seq(i(1), SeqTerms.UNDEF), SSE.parseNode("(seqterm 1 undef)"));
     }
 
     // ---- Result formats

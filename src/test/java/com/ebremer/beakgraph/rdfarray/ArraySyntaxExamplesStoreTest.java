@@ -27,6 +27,7 @@ package com.ebremer.beakgraph.rdfarray;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
+import com.ebremer.beakgraph.core.lib.SeqTerms;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -100,12 +101,25 @@ class ArraySyntaxExamplesStoreTest {
                     if ( sb.length() > 0 )
                         sb.append(" | ");
                     Node n = b.get(v);
-                    sb.append(n == null ? "" : FmtUtils.stringForNode(n, PM));
+                    sb.append(n == null ? "" : text(n));
                 }
                 rows.add(sb.toString());
             }
         }
         return rows;
+    }
+
+    /** A term as Turtle has it; stock Jena's FmtUtils does not know a sequence. */
+    private static String text(Node n) {
+        if (SeqTerms.isUndef(n)) {
+            return "undef";
+        }
+        if (!SeqTerms.isSeq(n)) {
+            return FmtUtils.stringForNode(n, PM);
+        }
+        StringBuilder sb = new StringBuilder("(");
+        SeqTerms.elements(n).forEach(e -> sb.append(' ').append(text(e)));
+        return SeqTerms.elements(n).isEmpty() ? "()" : sb.append(" )").toString();
     }
 
     /** Compare rows as multisets (the note's tables are not ordered). */

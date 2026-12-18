@@ -86,6 +86,17 @@ public final class SeqIso {
         return n.isBlank();
     }
 
+    /**
+     * {@code d} as N-Quads, its sequences spelled as BeakGraph's reader reads them. Stock Jena's writer refuses a
+     * sequence; BeakGraph's comes with STOCKJENA.md step 6.
+     */
+    public static void writeNQuads(java.io.OutputStream out, DatasetGraph d) {
+        java.io.PrintWriter w = new java.io.PrintWriter(new java.io.OutputStreamWriter(out, java.nio.charset.StandardCharsets.UTF_8));
+        d.find().forEachRemaining(q -> w.print(spell(q.getSubject()) + " " + spell(q.getPredicate()) + " " + spell(q.getObject())
+                + (q.isDefaultGraph() ? "" : " " + spell(q.getGraph())) + " .\n"));
+        w.flush();
+    }
+
     private static String spell(Node n) {
         if (SeqTerms.isUndef(n)) {
             return "undef";

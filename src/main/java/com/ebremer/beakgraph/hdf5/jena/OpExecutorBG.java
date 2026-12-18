@@ -155,8 +155,39 @@ public class OpExecutorBG extends OpExecutor {
     }
 
     @Override
+    protected QueryIterator execute(org.apache.jena.sparql.algebra.op.OpMinus opMinus, QueryIterator input) {
+        // As OpExecutor's, which does not see the variables inside a sequence pattern: MINUS compares on those too.
+        java.util.Set<org.apache.jena.sparql.core.Var> common = org.apache.jena.sparql.algebra.OpVars.visibleVars(
+                com.ebremer.beakgraph.rdfarray.SeqAlgebra.exposed(opMinus.getLeft()));
+        common.retainAll(org.apache.jena.sparql.algebra.OpVars.visibleVars(
+                com.ebremer.beakgraph.rdfarray.SeqAlgebra.exposed(opMinus.getRight())));
+        QueryIterator left = exec(opMinus.getLeft(), input);
+        QueryIterator right = exec(opMinus.getRight(), root());
+        return org.apache.jena.sparql.engine.iterator.QueryIterMinus.create(left, right, common, execCxt);
+    }
+
+    @Override
+    protected QueryIterator execute(org.apache.jena.sparql.algebra.op.OpPropFunc opPropFunc, QueryIterator input) {
+        // A sequence pattern that was not folded into its graph pattern when the query was planned: inside
+        // a LATERAL, whose rows put their values in it first.
+        if (isForBeakGraph) {
+            com.ebremer.beakgraph.rdfarray.SeqAlgebra.Folded folded = com.ebremer.beakgraph.rdfarray.SeqAlgebra.foldNow(opPropFunc);
+            if (folded != null) {
+                return exec(folded.op(), folded.bound() == null ? input
+                        : new org.apache.jena.sparql.engine.iterator.QueryIterConvert(input, b ->
+                                org.apache.jena.sparql.engine.binding.BindingFactory.builder(b).addAll(folded.bound()).build(), execCxt));
+            }
+        }
+        return super.execute(opPropFunc, input);
+    }
+
+    @Override
     protected QueryIterator execute(OpBGP opBGP, QueryIterator input) {
         if ( !isForBeakGraph ) {
+            if (com.ebremer.beakgraph.core.lib.SeqTerms.holdsPattern(opBGP.getPattern())) {
+                // A graph of the dataset that is not a BeakGraph: Jena's matcher does not know sequence patterns.
+                return com.ebremer.beakgraph.rdfarray.SequencePatterns.solve(execCxt.getActiveGraph(), opBGP.getPattern(), input, execCxt);
+            }
             return super.execute(opBGP, input);
         }
         BeakGraph graph = (BeakGraph)execCxt.getActiveGraph() ;
