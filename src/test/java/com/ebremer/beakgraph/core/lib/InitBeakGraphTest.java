@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.ebremer.beakgraph.BG;
 import com.ebremer.beakgraph.core.BeakGraph;
 import com.ebremer.beakgraph.hdf5.readers.HDF5Reader;
+import java.io.File;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -64,14 +65,36 @@ class InitBeakGraphTest {
     /** The command line in a JVM of its own, without jena.rdfarray: Turtle lists, format v6. */
     @Test
     void aFreshCommandLineHasRdfArrayOff() throws Exception {
+        try (BeakGraph bg = BG.getBeakGraph(convertInAFreshJvm())) {
+            assertEquals(6, ((HDF5Reader) bg.getReader()).getFormatVersion());
+            var dsg = bg.getDataset().asDatasetGraph();
+            assertTrue(dsg.stream().noneMatch(q -> SeqTerms.isSeq(q.getObject())));
+            assertEquals(2, dsg.stream().filter(q -> q.getPredicate().equals(RDF.Nodes.first)).count());
+        }
+    }
+
+    /** With the property alone, Jena's start-up registers BeakGraph's readers: one sequence, format v7. */
+    @Test
+    void thePropertyAloneTurnsTheReadersOn() throws Exception {
+        try (BeakGraph bg = BG.getBeakGraph(convertInAFreshJvm("-Djena.rdfarray=true"))) {
+            assertEquals(7, ((HDF5Reader) bg.getReader()).getFormatVersion());
+            var dsg = bg.getDataset().asDatasetGraph();
+            assertEquals(1, dsg.stream().filter(q -> SeqTerms.isSeq(q.getObject())).count());
+            assertTrue(dsg.stream().noneMatch(q -> q.getPredicate().equals(RDF.Nodes.first)));
+        }
+    }
+
+    /** Converts a Turtle list with the command line, in a JVM of its own with {@code jvmArgs}. */
+    private File convertInAFreshJvm(String... jvmArgs) throws Exception {
         Path src = dir.resolve("src");
         Files.createDirectories(src);
         Files.writeString(src.resolve("a.ttl"), "@prefix : <http://ex.org/> .\n:a :list ( 1 2 ) .\n");
         Path out = dir.resolve("out");
 
-        String java = Path.of(System.getProperty("java.home"), "bin", "java").toString();
-        List<String> command = new ArrayList<>(List.of(java,
-                "--enable-native-access=ALL-UNNAMED", "--sun-misc-unsafe-memory-access=allow",
+        List<String> command = new ArrayList<>();
+        command.add(Path.of(System.getProperty("java.home"), "bin", "java").toString());
+        command.addAll(List.of(jvmArgs));
+        command.addAll(List.of("--enable-native-access=ALL-UNNAMED", "--sun-misc-unsafe-memory-access=allow",
                 "-cp", System.getProperty("java.class.path"),
                 "com.ebremer.beakgraph.cmdline.BeakGraphCLI", "-src", src.toString(), "-dest", out.toString()));
         Process jvm = new ProcessBuilder(command)
@@ -81,12 +104,6 @@ class InitBeakGraphTest {
                 .start();
         assertTrue(jvm.waitFor(180, TimeUnit.SECONDS), "the conversion ends");
         assertEquals(0, jvm.exitValue());
-
-        try (BeakGraph bg = BG.getBeakGraph(out.resolve("a.h5").toFile())) {
-            assertEquals(6, ((HDF5Reader) bg.getReader()).getFormatVersion());
-            var dsg = bg.getDataset().asDatasetGraph();
-            assertTrue(dsg.stream().noneMatch(q -> SeqTerms.isSeq(q.getObject())));
-            assertEquals(2, dsg.stream().filter(q -> q.getPredicate().equals(RDF.Nodes.first)).count());
-        }
+        return out.resolve("a.h5").toFile();
     }
 }

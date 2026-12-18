@@ -17,11 +17,17 @@ This product bundles third-party code:
 * src/main/java/com/ebremer/beakgraph/core/lib/FrozenNodeCmp.java - Apache Jena
   6.2.0's NodeCmp.compareRDFTerms term order, adapted (Apache License 2.0; ASF
   header retained).
+* src/main/java/com/ebremer/beakgraph/rdfarray/lang - Apache Jena 6.3.0's Turtle,
+  TriG, N-Triples and N-Quads parsers (org.apache.jena.riot.lang), with the
+  changes of Jena's rdf-array branch for sequence terms, and
+  src/main/java/com/ebremer/beakgraph/rdfarray/RdfArrayReaders.java, whose reader
+  is adapted from RiotParsers (Apache License 2.0; ASF headers retained, the
+  changes named in each file).
 * src/test/java/com/ebremer/beakgraph/rdfarray/UndefSlotsStoreTest.java,
-  SequenceQueriesStoreTest.java and ArraySyntaxExamplesStoreTest.java - Apache
-  Jena's rdf-array branch tests TestUndefSlots, TestSequenceQueries and
-  TestArraySyntaxExamples, ported to BeakGraph stores (Apache License 2.0; ASF
-  headers retained).
+  SequenceQueriesStoreTest.java, ArraySyntaxExamplesStoreTest.java and
+  RdfArrayReadersTest.java - Apache Jena's rdf-array branch tests TestUndefSlots,
+  TestSequenceQueries, TestArraySyntaxExamples and TestLangSequences, ported to
+  BeakGraph (Apache License 2.0; ASF headers retained).
 * src/test/resources/w3c, src/test/resources/sparql-cdts and
   src/test/resources/rdf-array - vendored W3C, SPARQL-CDT and rdf-array contrib
   test suites under their own licenses (see the README.md and LICENSE files in

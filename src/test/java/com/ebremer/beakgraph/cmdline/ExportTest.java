@@ -1,5 +1,6 @@
 package com.ebremer.beakgraph.cmdline;
 
+import com.ebremer.beakgraph.SeqIso;
 import org.junit.jupiter.api.parallel.Isolated;
 import com.ebremer.beakgraph.core.lib.SeqTerms;
 import com.ebremer.beakgraph.hdf5.writers.HDF5Writer;
@@ -323,7 +324,7 @@ class ExportTest {
         Model expected = ModelFactory.createDefaultModel();
         RDFDataMgr.read(expected, new java.io.ByteArrayInputStream(
                 seqTriples.getBytes(StandardCharsets.UTF_8)), Lang.NTRIPLES);
-        assertTrue(org.apache.jena.sparql.util.IsoMatcher.isomorphic(expected.getGraph(), ds.getDefaultModel().getGraph()),
+        assertTrue(SeqIso.isomorphic(expected.getGraph(), ds.getDefaultModel().getGraph()),
                 "exported sequences must round-trip term-exactly:\n" + text);
     }
 
@@ -366,7 +367,7 @@ class ExportTest {
         RDFDataMgr.read(expected, new java.io.ByteArrayInputStream(
                 seqTriples.getBytes(StandardCharsets.UTF_8)), Lang.NTRIPLES);
         Dataset ds = parse(dir.resolve("v8.nt"), Lang.NTRIPLES, false);
-        assertTrue(org.apache.jena.sparql.util.IsoMatcher.isomorphic(expected.getGraph(), ds.getDefaultModel().getGraph()),
+        assertTrue(SeqIso.isomorphic(expected.getGraph(), ds.getDefaultModel().getGraph()),
                 "the v8 export round-trips term-exactly:\n" + text);
     }
 

@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.fail;
 
 import com.ebremer.beakgraph.BG;
+import com.ebremer.beakgraph.SeqIso;
 import com.ebremer.beakgraph.WriterEngines;
 import com.ebremer.beakgraph.core.BeakGraph;
 import com.ebremer.beakgraph.core.lib.SeqTerms;
@@ -49,7 +50,6 @@ import org.apache.jena.sparql.core.DatasetGraphFactory;
 import org.apache.jena.sparql.core.Quad;
 import org.apache.jena.sparql.resultset.ResultsCompare;
 import org.apache.jena.sparql.resultset.SPARQLResult;
-import org.apache.jena.sparql.util.IsoMatcher;
 import org.apache.jena.update.UpdateFactory;
 import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.DynamicContainer;
@@ -103,7 +103,7 @@ class RdfArrayContribSuiteTest {
         List<DynamicNode> out = new ArrayList<>();
         for (String suite : List.of("rdf-turtle", "rdf-trig", "rdf-n-triples", "rdf-n-quads")) {
             Path manifestPath = resourcePath(ROOT + "rdf/" + suite + "/manifest.ttl");
-            Model m = RDFDataMgr.loadModel(manifestPath.toUri().toString());
+            Model m = ManifestLists.load(manifestPath);
             List<DynamicTest> tests = new ArrayList<>();
             for (Resource entry : entries(m)) {
                 String type = entry.getPropertyResourceValue(org.apache.jena.vocabulary.RDF.type).getLocalName();
@@ -127,7 +127,7 @@ class RdfArrayContribSuiteTest {
         DatasetGraph parsed = parse(action, lang, base);
         if (type.endsWith("Eval")) {
             DatasetGraph expected = parse(result, RDFLanguages.filenameToLang(result.getFileName().toString()), base);
-            Assumptions.assumeTrue(IsoMatcher.isomorphic(parsed, expected),
+            Assumptions.assumeTrue(SeqIso.isomorphic(parsed, expected),
                     "upstream: the fork's parse is not the expected result");
         }
         WriterEngines.Engine engine = engine();
@@ -144,7 +144,7 @@ class RdfArrayContribSuiteTest {
         }
         engine.buildStore(nq.toFile(), dest);
         try (BeakGraph bg = BG.getBeakGraph(dest)) {
-            assertTrue(IsoMatcher.isomorphic(canonical(parsed), stored(bg)), "the store is not isomorphic to the document");
+            assertTrue(SeqIso.isomorphic(canonical(parsed), stored(bg)), "the store is not isomorphic to the document");
         }
     }
 
@@ -169,7 +169,7 @@ class RdfArrayContribSuiteTest {
         List<DynamicNode> out = new ArrayList<>();
         for (String suite : List.of("syntax-query", "eval", "results", "update")) {
             Path manifestPath = resourcePath(ROOT + "sparql/" + suite + "/manifest.ttl");
-            Model m = RDFDataMgr.loadModel(manifestPath.toUri().toString());
+            Model m = ManifestLists.load(manifestPath);
             List<DynamicNode> tests = new ArrayList<>();
             for (Resource entry : entries(m)) {
                 String type = entry.getPropertyResourceValue(org.apache.jena.vocabulary.RDF.type).getLocalName();
@@ -255,7 +255,7 @@ class RdfArrayContribSuiteTest {
             } else if (query.isConstructType()) {
                 Model expected = RDFDataMgr.loadModel(resultFile.toUri().toString());
                 Model act = qe.execConstruct();
-                assertTrue(IsoMatcher.isomorphic(expected.getGraph(), act.getGraph()),
+                assertTrue(SeqIso.isomorphic(expected.getGraph(), act.getGraph()),
                         "CONSTRUCT result not isomorphic to expected\n--- actual:\n" + asNTriples(act));
             } else {
                 fail("unhandled query type: " + queryFile.getFileName());

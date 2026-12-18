@@ -67,7 +67,7 @@ class SparqlCdtSuiteTest {
     @TestFactory
     Stream<DynamicNode> sparqlCdts() {
         Path root = resourcePath("/sparql-cdts/tests/manifest-all.ttl");
-        Model top = RDFDataMgr.loadModel(root.toUri().toString());
+        Model top = ManifestLists.load(root);
         Resource manifest = top.listResourcesWithProperty(
                 top.createProperty(MF, "include")).nextResource();
         List<DynamicNode> containers = new ArrayList<>();
@@ -80,7 +80,7 @@ class SparqlCdtSuiteTest {
     }
 
     private DynamicContainer subManifest(Path manifestPath) {
-        Model m = RDFDataMgr.loadModel(manifestPath.toUri().toString());
+        Model m = ManifestLists.load(manifestPath);
         Resource manifest = m.listResourcesWithProperty(
                 m.createProperty(MF, "entries")).nextResource();
         List<DynamicTest> tests = new ArrayList<>();

@@ -24,7 +24,6 @@ import org.apache.jena.riot.RDFParser;
 import org.apache.jena.sparql.core.DatasetGraph;
 import org.apache.jena.sparql.core.DatasetGraphFactory;
 import org.apache.jena.sparql.core.Quad;
-import org.apache.jena.sparql.util.IsoMatcher;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -102,7 +101,7 @@ public class RdfArraySequenceStorageTest {
 
     @Test
     void roundTripIsIsomorphic() {
-        assertTrue(IsoMatcher.isomorphic(parsed(fixture()), stored(bg)),
+        assertTrue(SeqIso.isomorphic(parsed(fixture()), stored(bg)),
                 "store must round-trip sequences (slots, empty, nested, blank nodes, triple terms inside)");
     }
 
@@ -402,7 +401,7 @@ public class RdfArraySequenceStorageTest {
             File out = dir.resolve("engines-" + e.name() + ".h5").toFile();
             e.buildStore(src.toFile(), out);
             try (BeakGraph b = BG.getBeakGraph(out)) {
-                assertTrue(IsoMatcher.isomorphic(expected, stored(b)), e.name() + " round trip");
+                assertTrue(SeqIso.isomorphic(expected, stored(b)), e.name() + " round trip");
                 assertEquals(4L, dictionary(b).numSlots(), e.name() + " numSlots");
             }
         }
@@ -423,7 +422,7 @@ public class RdfArraySequenceStorageTest {
             File out = dir.resolve("slots-" + e.name() + ".h5").toFile();
             e.buildStore(src.toFile(), out);
             try (BeakGraph b = BG.getBeakGraph(out)) {
-                assertTrue(IsoMatcher.isomorphic(expected, stored(b)), e.name() + " round trip");
+                assertTrue(SeqIso.isomorphic(expected, stored(b)), e.name() + " round trip");
                 assertEquals(8L, dictionary(b).numSlots(), e.name() + " numSlots");
             }
         }

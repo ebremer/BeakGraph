@@ -157,6 +157,20 @@ public final class StoreParity {
         return rows;
     }
 
+    /**
+     * A copy of graph {@code graphUri} of the dataset (null: the default graph), read triple by triple. Not a
+     * CONSTRUCT: stock Jena's leaves out every triple that holds a sequence (STOCKJENA.md §2.7), and two
+     * stores would then compare equal whatever their sequences.
+     */
+    public static org.apache.jena.graph.Graph graph(org.apache.jena.query.Dataset ds, String graphUri) {
+        org.apache.jena.sparql.core.DatasetGraph dsg = ds.asDatasetGraph();
+        org.apache.jena.graph.Graph from = (graphUri == null) ? dsg.getDefaultGraph()
+                : dsg.getGraph(org.apache.jena.graph.NodeFactory.createURI(graphUri));
+        org.apache.jena.graph.Graph copy = org.apache.jena.sparql.graph.GraphFactory.createDefaultGraph();
+        from.find().forEachRemaining(copy::add);
+        return copy;
+    }
+
     /** {@code SELECT (COUNT(..) AS ?n)}: the count. */
     public static long count(org.apache.jena.query.Dataset ds, String query) {
         try (QueryExecution qe = QueryExecution.dataset(ds).query(QueryFactory.create(query)).build()) {
@@ -173,18 +187,18 @@ public final class StoreParity {
 
             assertEquals(graphNames(da), graphNames(db), "graph lists must match");
 
-            Model defA = graphModel(da, null);
-            Model defB = graphModel(db, null);
-            // IsoMatcher, not Model.isIsomorphicWith: the legacy GraphMatcher
-            // takes triple terms and sequences as ground terms, so a blank node
-            // inside one never joins the bijection.
-            assertTrue(org.apache.jena.sparql.util.IsoMatcher.isomorphic(defA.getGraph(), defB.getGraph()),
+            org.apache.jena.graph.Graph defA = graph(da, null);
+            org.apache.jena.graph.Graph defB = graph(db, null);
+            // SeqIso, not Model.isIsomorphicWith: the legacy GraphMatcher takes
+            // triple terms and sequences as ground terms, so a blank node inside
+            // one never joins the bijection.
+            assertTrue(SeqIso.isomorphic(defA, defB),
                     "default graphs must be isomorphic (" + seqH5.getFileName() + "=" + defA.size() + ", " + parH5.getFileName() + "=" + defB.size() + ")");
             for (String g : graphNames(da)) {
                 if (!g.startsWith("http") && !g.startsWith("urn")) continue; // skip any non-URI form
-                Model ga = graphModel(da, g);
-                Model gb = graphModel(db, g);
-                assertTrue(org.apache.jena.sparql.util.IsoMatcher.isomorphic(ga.getGraph(), gb.getGraph()),
+                org.apache.jena.graph.Graph ga = graph(da, g);
+                org.apache.jena.graph.Graph gb = graph(db, g);
+                assertTrue(SeqIso.isomorphic(ga, gb),
                         "graph <" + g + "> must be isomorphic (" + seqH5.getFileName() + "=" + ga.size() + ", " + parH5.getFileName() + "=" + gb.size() + ")");
             }
             for (String probe : probes) {

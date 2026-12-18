@@ -36,22 +36,30 @@ public final class SeqTerms {
     private SeqTerms() {}
 
     /**
-     * Whether rdf-array is on: whether a store may hold sequences. It is off
-     * by default: a build refuses a sequence term, and every engine stamps its
-     * store format v6 (SPECIFICATIONS.md §4.1). {@code -rdfarray true}, the
-     * system property {@code jena.rdfarray=true} or {@link #setEnabled(boolean)}
-     * turns it on. The switch is BeakGraph's ({@link RdfArraySwitch}) and
-     * JVM-wide. On stock Jena, Turtle, TriG and SPARQL read {@code ( ... )} as
-     * stock Jena does, as a list, until BeakGraph registers readers of its own
-     * when the switch is on (STOCKJENA.md §2.2, §2.8).
+     * Whether rdf-array is on: whether Turtle, N3, TriG, N-Triples and N-Quads
+     * read {@code ( ... )} as a sequence, and a store may hold sequences. It is
+     * off by default: those languages are read by stock Jena's readers, so a
+     * collection is an {@code rdf:first}/{@code rdf:rest} list, a build refuses
+     * a sequence term, and every engine stamps its store format v6
+     * (SPECIFICATIONS.md §4.1). {@code -rdfarray true}, the system property
+     * {@code jena.rdfarray=true} or {@link #setEnabled(boolean)} turns it on.
+     * The switch is BeakGraph's ({@link RdfArraySwitch}) and JVM-wide; on, it
+     * registers BeakGraph's readers with Jena
+     * ({@link com.ebremer.beakgraph.rdfarray.RdfArrayReaders}, STOCKJENA.md
+     * §2.2, §2.8). SPARQL-array is not read yet (STOCKJENA.md step 4).
      */
     public static boolean enabled() {
         return RdfArraySwitch.isEnabled();
     }
 
-    /** Turns rdf-array on or off (see {@link #enabled()}). */
+    /**
+     * Turns rdf-array on or off (see {@link #enabled()}): registers BeakGraph's
+     * readers, or puts back the ones they replaced. A parse already under way
+     * keeps the reader it started with.
+     */
     public static void setEnabled(boolean on) {
         RdfArraySwitch.setEnabled(on);
+        com.ebremer.beakgraph.rdfarray.RdfArrayReaders.apply(on);
     }
 
     /** Whether {@code n} is a sequence. */

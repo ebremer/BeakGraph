@@ -8,6 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.ebremer.beakgraph.BG;
 import com.ebremer.beakgraph.Params;
+import com.ebremer.beakgraph.SeqIso;
 import com.ebremer.beakgraph.cmdline.VerifyCommand;
 import com.ebremer.beakgraph.core.BeakGraph;
 import com.ebremer.beakgraph.core.lib.SeqTerms;
@@ -33,7 +34,6 @@ import org.apache.jena.riot.Lang;
 import org.apache.jena.riot.RDFParser;
 import org.apache.jena.sparql.core.DatasetGraph;
 import org.apache.jena.sparql.core.DatasetGraphFactory;
-import org.apache.jena.sparql.util.IsoMatcher;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -121,7 +121,7 @@ class ArraysOnlyTest {
                 assertEquals(Params.FORMAT_VERSION, ((HDF5Reader) c.getReader()).getFormatVersion(), ext);
                 assertTrue(dictionary(g).arraysOnly(), ext);
                 assertEquals(parsed(DATA).getDefaultGraph().size(), stored(g).getDefaultGraph().size(), ext);
-                assertTrue(IsoMatcher.isomorphic(stored(c), stored(g)), ext + ": the v8 store holds what the v7 one holds");
+                assertTrue(SeqIso.isomorphic(stored(c), stored(g)), ext + ": the v8 store holds what the v7 one holds");
             }
             assertNull(verify(v8), ext);
         }

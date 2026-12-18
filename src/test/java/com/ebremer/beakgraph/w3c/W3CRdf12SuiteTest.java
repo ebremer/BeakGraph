@@ -1,5 +1,6 @@
 package com.ebremer.beakgraph.w3c;
 
+import com.ebremer.beakgraph.SeqIso;
 import com.ebremer.beakgraph.core.lib.SeqTerms;
 import java.nio.file.Files;
 import java.io.OutputStream;
@@ -26,7 +27,6 @@ import org.apache.jena.riot.RDFParser;
 import org.apache.jena.sparql.core.DatasetGraph;
 import org.apache.jena.sparql.core.DatasetGraphFactory;
 import org.apache.jena.sparql.core.Quad;
-import org.apache.jena.sparql.util.IsoMatcher;
 import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.DynamicContainer;
 import org.junit.jupiter.api.DynamicNode;
@@ -85,7 +85,7 @@ class W3CRdf12SuiteTest {
 
     private DynamicContainer suiteContainer(Suite suite) {
         Path manifestPath = resourcePath("/w3c/rdf12/" + suite.dir() + "/manifest.ttl");
-        Model m = RDFDataMgr.loadModel(manifestPath.toUri().toString());
+        Model m = ManifestLists.load(manifestPath);
         Resource manifest = m.listResourcesWithProperty(
                 m.createProperty(MF, "entries")).nextResource();
         String assumedBase = manifest.getProperty(m.createProperty(MF, "assumedTestBase"))
@@ -139,7 +139,7 @@ class W3CRdf12SuiteTest {
         } else if (type.endsWith("Eval")) {
             DatasetGraph parsed = parse(action, lang, base);
             DatasetGraph expected = parse(result, resultLang(result), base);
-            Assumptions.assumeTrue(IsoMatcher.isomorphic(normalize(parsed), normalize(expected)),
+            Assumptions.assumeTrue(SeqIso.isomorphic(normalize(parsed), normalize(expected)),
                     "upstream: Jena's parse differs from the W3C expected result");
             containmentSplit(parsed, action, id, expected, lang);
         } else {
@@ -172,7 +172,7 @@ class W3CRdf12SuiteTest {
         build(absolutized.toFile(), dest);
         DatasetGraph reference = (expectedOrNull != null) ? expectedOrNull : parsed;
         try (BeakGraph bg = BG.getBeakGraph(dest)) {
-            assertTrue(IsoMatcher.isomorphic(
+            assertTrue(SeqIso.isomorphic(
                             normalize(reference),
                             normalize(bg.getDataset().asDatasetGraph())),
                     "store round-trip is not isomorphic to the parsed input");

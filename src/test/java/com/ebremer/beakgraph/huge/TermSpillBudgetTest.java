@@ -3,6 +3,8 @@ package com.ebremer.beakgraph.huge;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.ebremer.beakgraph.SeqIso;
+import com.ebremer.beakgraph.StoreParity;
 import com.ebremer.beakgraph.core.BeakGraph;
 import com.ebremer.beakgraph.core.lib.NodeComparator;
 import com.ebremer.beakgraph.hdf5.readers.HDF5Reader;
@@ -92,10 +94,10 @@ class TermSpillBudgetTest {
                 .build().write();
         try (BeakGraph a = new BeakGraph(new HDF5Reader(ram));
              BeakGraph b = new BeakGraph(new HDF5Reader(huge))) {
-            Model ma = construct(a);
-            Model mb = construct(b);
+            var ma = StoreParity.graph(a.getDataset(), null);
+            var mb = StoreParity.graph(b.getDataset(), null);
             assertEquals(8, ma.size());
-            assertTrue(org.apache.jena.sparql.util.IsoMatcher.isomorphic(ma.getGraph(), mb.getGraph()),
+            assertTrue(SeqIso.isomorphic(ma, mb),
                     "byte-budgeted build of long sequences must be isomorphic to the RAM writer's");
         }
     }

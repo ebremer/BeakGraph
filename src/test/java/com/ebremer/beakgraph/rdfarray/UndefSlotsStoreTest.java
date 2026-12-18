@@ -31,6 +31,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.ebremer.beakgraph.SeqIso;
 import com.ebremer.beakgraph.core.lib.SeqTerms;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
@@ -174,16 +175,16 @@ class UndefSlotsStoreTest {
         RDFDataMgr.write(w, g, format);
         assertTrue(w.toString().contains("undef"), w.toString());
         Graph g2 = RDFParser.fromString(w.toString(), lang).toGraph();
-        assertTrue(g.isIsomorphicWith(g2), w.toString());
+        assertTrue(SeqIso.isomorphic(g, g2), w.toString());
     }
 
     @Test public void write_read_turtle()    { roundTrip(RDFFormat.TURTLE_PRETTY, Lang.TURTLE); }
     @Test public void write_read_ntriples()  { roundTrip(RDFFormat.NTRIPLES, Lang.NTRIPLES); }
 
     @Test public void isomorphism() {
-        assertTrue(parse(":s :p (_:a undef) .").isIsomorphicWith(parse(":s :p (_:b undef) .")));
-        assertFalse(parse(":s :p (_:a undef) .").isIsomorphicWith(parse(":s :p (_:b 1) .")));
-        assertFalse(parse(":s :p (1 undef) .").isIsomorphicWith(parse(":s :p (1 1) .")));
+        assertTrue(SeqIso.isomorphic(parse(":s :p (_:a undef) ."), parse(":s :p (_:b undef) .")));
+        assertFalse(SeqIso.isomorphic(parse(":s :p (_:a undef) ."), parse(":s :p (_:b 1) .")));
+        assertFalse(SeqIso.isomorphic(parse(":s :p (1 undef) ."), parse(":s :p (1 1) .")));
     }
 
     @Test public void sequenceSubjectsAreRefused() {

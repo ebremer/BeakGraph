@@ -63,7 +63,7 @@ class W3CSparql12SuiteTest {
     @TestFactory
     Stream<DynamicNode> w3cSparql12() {
         Path root = resourcePath("/w3c/sparql12/manifest.ttl");
-        Model top = RDFDataMgr.loadModel(root.toUri().toString());
+        Model top = ManifestLists.load(root);
         Resource manifest = top.listResourcesWithProperty(
                 top.createProperty(MF, "include")).nextResource();
         List<DynamicNode> containers = new ArrayList<>();
@@ -76,7 +76,7 @@ class W3CSparql12SuiteTest {
     }
 
     private DynamicContainer subManifest(Path manifestPath) {
-        Model m = RDFDataMgr.loadModel(manifestPath.toUri().toString());
+        Model m = ManifestLists.load(manifestPath);
         Resource manifest = m.listResourcesWithProperty(
                 m.createProperty(MF, "entries")).nextResource();
         List<DynamicTest> tests = new ArrayList<>();
