@@ -361,7 +361,7 @@ class UndefSlotsStoreTest {
     @Test public void construct_round_trip() {
         Query q = QueryFactory.create(PREFIX+"CONSTRUCT { ?s :q (?c ?b ?a) } WHERE { ?s :p (?a ?b ?c) }");
         try ( QueryExec qExec = RdfArrayStores.exec(data()).query(q).build() ) {
-            Graph g = qExec.construct();
+            Graph g = RdfArrayStores.construct(qExec);
             assertTrue(g.contains(uri("x"), uri("q"), seq(i(3), SeqTerms.UNDEF, i(1))));
             assertTrue(g.contains(uri("y"), uri("q"), seq(i(3), i(2), i(1))));
         }
@@ -370,14 +370,14 @@ class UndefSlotsStoreTest {
     @Test public void template_literal_slot() {
         Query q = QueryFactory.create(PREFIX+"CONSTRUCT { :a :b (undef 1) } WHERE {}");
         try ( QueryExec qExec = RdfArrayStores.exec(data()).query(q).build() ) {
-            assertTrue(qExec.construct().contains(uri("a"), uri("b"), seq(SeqTerms.UNDEF, i(1))));
+            assertTrue(RdfArrayStores.construct(qExec).contains(uri("a"), uri("b"), seq(SeqTerms.UNDEF, i(1))));
         }
     }
 
     @Test public void template_unbound_top_level_still_drops_the_triple() {
         Query q = QueryFactory.create(PREFIX+"CONSTRUCT { :a :b ?nothing } WHERE {}");
         try ( QueryExec qExec = RdfArrayStores.exec(data()).query(q).build() ) {
-            assertEquals(0, qExec.construct().size());
+            assertEquals(0, RdfArrayStores.construct(qExec).size());
         }
     }
 

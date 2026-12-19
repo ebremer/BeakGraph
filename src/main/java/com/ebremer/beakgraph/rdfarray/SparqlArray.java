@@ -13,7 +13,7 @@ import org.apache.jena.sparql.pfunction.PropertyFunctionRegistry;
  * SPARQL-array on stock Jena (STOCKJENA.md §2.3, §2.8). While rdf-array is on, ARQ's and SPARQL 1.2's parsers
  * are {@link ParserSparqlArray} around the ones they were, and the functions and property functions a rewrite
  * calls are registered. Turned off, the parsers they were are put back and the functions removed: a query is
- * then read by stock Jena. SPARQL Update is not rewritten; BeakGraph stores are read-only.
+ * then read by stock Jena. Its handler for DESCRIBE is {@link GraphAnswers}' while rdf-array is on. SPARQL Update is not rewritten; BeakGraph stores are read-only.
  */
 public final class SparqlArray {
 
@@ -23,6 +23,7 @@ public final class SparqlArray {
 
     /** Registers SPARQL-array ({@code on}), or puts back what it replaced. */
     public static synchronized void apply(boolean on) {
+        GraphAnswers.apply(on);
         if (on) {
             SeqFunctions.register(FunctionRegistry.get());
             SequencePatterns.register(PropertyFunctionRegistry.get());

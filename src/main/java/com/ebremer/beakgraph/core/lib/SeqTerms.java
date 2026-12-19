@@ -60,6 +60,8 @@ public final class SeqTerms {
      * parse already under way keeps the reader it started with.
      */
     public static void setEnabled(boolean on) {
+        // First, and with no lock held: Jena's start-up registers the same things (InitBeakGraph).
+        org.apache.jena.sys.JenaSystem.init();
         RdfArraySwitch.setEnabled(on);
         com.ebremer.beakgraph.rdfarray.RdfArrayReaders.apply(on);
         com.ebremer.beakgraph.rdfarray.SparqlArray.apply(on);

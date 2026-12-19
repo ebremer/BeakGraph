@@ -3,6 +3,7 @@ package com.ebremer.beakgraph.rdfarray;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -996,14 +997,36 @@ final class SparqlArrayRewriter {
             out.append(take());
         }
         boolean subSelect = word(1, "SELECT");
-        out.append(bound(group(), subSelect));
+        String where = group();
         int start = pos;
-        out.append(modifiers());
+        String modifiers = modifiers();
         if (!binds.isEmpty() && pos > start && toks.get(start).text.equalsIgnoreCase("GROUP")) {
-            pos = start;
-            throw wrong("a sequence in the template of a CONSTRUCT with GROUP BY is not supported; group in a sub-SELECT");
+            // The template sees the groups' keys, so its sequences are made from the groups: they go in a sub-SELECT.
+            return out.append(" { { SELECT ").append(String.join(" ", groupKeys(start))).append(" WHERE ").append(where)
+                    .append(modifiers).append(" } ").append(String.join(" ", binds)).append(" }").toString();
         }
-        return out.toString();
+        return out.append(bound(where, subSelect)).append(modifiers).toString();
+    }
+
+    /** The variables that the GROUP BY at token {@code from} groups by: its {@code ?x}s and {@code ( ... AS ?x )}s. */
+    private Set<String> groupKeys(int from) {
+        Set<String> keys = new LinkedHashSet<>();
+        for (int i = from + 2, depth = 0; i < pos; i++) {
+            Tok t = toks.get(i);
+            if (t.kind == Kind.PUNCT) {
+                depth += t.text.equals("(") ? 1 : t.text.equals(")") ? -1 : 0;
+            } else if (depth == 0 && t.kind == Kind.WORD
+                    && List.of("HAVING", "ORDER", "LIMIT", "OFFSET").contains(t.text.toUpperCase(Locale.ROOT))) {
+                break;
+            } else if (t.kind == Kind.VAR && (depth == 0
+                    || depth == 1 && toks.get(i - 1).kind == Kind.WORD && toks.get(i - 1).text.equalsIgnoreCase("AS"))) {
+                keys.add("?" + t.text.substring(1));
+            }
+        }
+        if (keys.isEmpty()) {
+            keys.add("( 1 AS ?" + INTERNAL + "k )");
+        }
+        return keys;
     }
 
     /** {@code group} with the BINDs the template needs at its end. */

@@ -65,7 +65,7 @@ final class ParserSparqlArray extends SPARQLParser {
         return !RDFS.member.getURI().equals(predicate) && PropertyFunctionRegistry.get().manages(predicate);
     }
 
-    /** {@code SELECT *} does not show the variables the rewrite added: it becomes the list of the others. */
+    /** {@code SELECT *} and {@code DESCRIBE *} do not show the variables the rewrite added: each becomes the list of the others. */
     private static void hideInternalVariables(Query query) {
         if (query.getQueryPattern() != null) {
             ElementWalker.walk(query.getQueryPattern(), new ElementVisitorBase() {
@@ -75,7 +75,7 @@ final class ParserSparqlArray extends SPARQLParser {
                 }
             });
         }
-        if (!query.isQueryResultStar()) {
+        if (!query.isQueryResultStar() || query.isConstructType()) { // a template reads all its pattern binds
             return;
         }
         query.resetResultVars();

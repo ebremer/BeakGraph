@@ -37,6 +37,7 @@ import org.apache.jena.query.ResultSetFormatter;
 import org.apache.jena.query.ResultSetRewindable;
 import org.apache.jena.query.Syntax;
 import org.apache.jena.rdf.model.Model;
+import org.apache.jena.rdf.model.ModelFactory;
 import org.apache.jena.rdf.model.RDFNode;
 import org.apache.jena.rdf.model.Resource;
 import org.apache.jena.riot.Lang;
@@ -254,7 +255,8 @@ class RdfArrayContribSuiteTest {
                 compareSelect(ResultSetFactory.result(resultFile.toString()).getResultSet(), qe.execSelect(), query);
             } else if (query.isConstructType()) {
                 Model expected = RDFDataMgr.loadModel(resultFile.toUri().toString());
-                Model act = qe.execConstruct();
+                Model act = ModelFactory.createDefaultModel();
+                GraphAnswers.construct(qe).forEachRemaining(act.getGraph()::add);
                 assertTrue(SeqIso.isomorphic(expected.getGraph(), act.getGraph()),
                         "CONSTRUCT result not isomorphic to expected\n--- actual:\n" + asNTriples(act));
             } else {

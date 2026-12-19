@@ -117,8 +117,7 @@ class SparqlArrayRewriterTest {
                 "SELECT * { ?s :p ?seq UNNEST(?seq AS :x) }",
                 "SELECT * { ?s :p ( 1 }",
                 "SELECT * { ?s :p undef }",
-                "SELECT * { ?s :p ... }",
-                "CONSTRUCT { ?s :p ( ?n ) } { ?s :p ?n } GROUP BY ?n")) {
+                "SELECT * { ?s :p ... }")) {
             assertThrows(QueryParseException.class, () -> parse(q), q);
         }
         QueryParseException e = assertThrows(QueryParseException.class,

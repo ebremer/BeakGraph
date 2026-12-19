@@ -111,6 +111,13 @@ final class RdfArrayStores {
         return QueryExec.graph(graph);
     }
 
+    /** The graph a CONSTRUCT makes, sequences included ({@link GraphAnswers}). */
+    static Graph construct(org.apache.jena.sparql.exec.QueryExec qe) {
+        Graph g = org.apache.jena.sparql.graph.GraphFactory.createDefaultGraph();
+        GraphAnswers.construct(org.apache.jena.sparql.exec.QueryExecutionAdapter.adapt(qe)).forEachRemaining(g::add);
+        return g;
+    }
+
     void closeAll() throws Exception {
         for (BeakGraph bg : all) {
             bg.close();

@@ -361,9 +361,9 @@ class SequenceQueriesStoreTest {
         Query query = QueryFactory.create(PREFIX+"CONSTRUCT { ?s :r (?a ?b) } WHERE { ?s :p (?a ?b ?c) }");
         Model m = ModelFactory.createModelForGraph(data());
         try ( QueryExecution qExec = QueryExecutionFactory.create(query, m) ) {
-            Graph g = qExec.execConstruct().getGraph();
+            List<org.apache.jena.graph.Triple> g = Iter.toList(GraphAnswers.construct(qExec));
             assertEquals(1, g.size());
-            Node o = g.find().next().getObject();
+            Node o = g.get(0).getObject();
             assertEquals(SeqTerms.create(intLit(1), intLit(2)), o);
         }
     }

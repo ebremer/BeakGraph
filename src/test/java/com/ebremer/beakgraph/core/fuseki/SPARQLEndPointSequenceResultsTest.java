@@ -155,6 +155,33 @@ class SPARQLEndPointSequenceResultsTest {
         assertTrue(ask.body().contains("true"), ask.body());
     }
 
+    private static final String IN = "PREFIX : <http://example/> ";
+
+    @Test
+    void constructAndDescribeGiveSequences() throws Exception {
+        String construct = IN + "CONSTRUCT { ?s :r ( ?c ?b ?a ) } { GRAPH <urn:g:slots> { ?s :p ( ?a ?b ?c ) } }";
+        String nt = query(construct, "application/n-triples").body();
+        assertTrue(nt.contains("<http://example/x> <http://example/r> "
+                + "( \"3\"^^<http://www.w3.org/2001/XMLSchema#integer> undef \"1\"^^<http://www.w3.org/2001/XMLSchema#integer> ) ."), nt);
+        assertTrue(query(construct, "text/turtle").body().contains("( 3 undef 1 )"));
+        String described = query(IN + "DESCRIBE :y", "text/turtle").body();
+        assertTrue(described.contains("( :a ( :b :c ) )"), described);
+        assertTrue(described.contains("( 1 2 3 )"), described);
+    }
+
+    /** JSON-LD and RDF/XML have no sequence: refused with the reason, not answered wrong. */
+    @Test
+    void wholeDocumentFormatsRefuseSequences() throws Exception {
+        for (String q : new String[] {IN + "DESCRIBE :y", IN + "CONSTRUCT { :a :b ( 1 ) } {}"}) {
+            for (String accept : new String[] {"application/ld+json", "application/rdf+xml"}) {
+                HttpResponse<String> r = http.send(HttpRequest.newBuilder(URI.create(base + "rdf?query="
+                                + URLEncoder.encode(q, StandardCharsets.UTF_8))).timeout(Duration.ofSeconds(60))
+                        .header("Accept", accept).GET().build(), HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
+                assertEquals(400, r.statusCode(), q + " " + accept + " " + r.body());
+            }
+        }
+    }
+
     @Test
     void responseFormatNamesTsv() {
         org.apache.jena.query.Query select = org.apache.jena.query.QueryFactory.create(SEQUENCES);

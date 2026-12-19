@@ -4,7 +4,7 @@
   Jena fork (`6.3.0-array-SNAPSHOT`, the `rdf-array` branch of `ebremer/jena`; TWOJENAS.md, RDFARRY.md §3.1).
 - Goal: build BeakGraph on **stock Jena from Maven Central**, and carry rdf-array inside BeakGraph. BeakGraph
   registers its own pieces through Jena's extension points, and the switch is whether they are registered.
-- Status: in progress. Step 1 is on `master`; steps 2 to 6 are on branch `stockjena`, which builds on stock
+- Status: in progress. Step 1 is on `master`; steps 2 to 7 are on branch `stockjena`, which builds on stock
   Jena 6.3.0 (§4). A spike against stock Jena 6.3.0 (`tools/stockjena-spike`, results in Appendix A) shows what
   stock Jena does with a sequence term, and which of its failures BeakGraph can fix from outside.
 
@@ -35,7 +35,7 @@ writers (`sparql/results.rs`, 739). It passes the rdf-array suite's 197 SPARQL t
 | S4 | **Matching** is the `bg:match` property function: BeakGraph's id-level `SequenceMatcher` over a store, and a term-level matcher elsewhere. | §2.4 |
 | S5 | **Order**: `ORDER BY` through BeakGraph's `OpExecutor` (`OpOrder`, `OpTopN`), and `MIN` and `MAX` in the same order. `<`, `<=`, `>` and `>=` between sequences stay the error they are in stock Jena and on the fork. | §2.5 |
 | S6 | **Output**: BeakGraph's results writers (JSON, XML, CSV, TSV), registered with `RowSetWriterRegistry`. Its RDF writers are Jena's, given a formatter that spells a sequence (N-Triples, N-Quads, Turtle and TriG). | §2.6 |
-| S7 | **CONSTRUCT and DESCRIBE** are answered by BeakGraph over the Graph API. Stock template filling drops the term, and stock DESCRIBE goes through the Model API, which refuses it. | §2.7 |
+| S7 | **CONSTRUCT and DESCRIBE** are answered by BeakGraph over the Graph API. Stock CONSTRUCT drops the term, and stock DESCRIBE goes through the Model API, which refuses it. | §2.7 |
 | S8 | **The switch is registration.** On: BeakGraph's readers, functions, property functions and writers are registered. Off: stock's. `InitBeakGraph` applies it at Jena's start-up, as it applies the default today. | §2.8 |
 | S9 | **Stores do not change.** v6, v7 and v8 are written byte for byte as now: BeakGraph owns its term order already (`FrozenNodeCmp`, the sequence order of RDFARRY.md §3.3). | — |
 
@@ -213,19 +213,29 @@ The rewrite reads a query with SPARQL-array's grammar and writes stock SPARQL (A
 
 ### 2.7 CONSTRUCT and DESCRIBE (S7)
 
-- CONSTRUCT: `BGSparqlService` already streams `execConstructTriples()`. It runs the WHERE clause itself and
-  fills the template with BeakGraph's own substitution: stock's `TemplateLib` drops a triple whose object is
-  not an RDF term. Blank nodes in the template, inside a sequence too, are renewed for each solution, as
-  the fork does.
-- DESCRIBE: the concise bounded description over the Graph API, as Jena's `DescribeBNodeClosure` does but
-  without the Model API. This also removes the failure of DESCRIBE on a resource in a graph named by a
-  blank node (TODO.md, BG-456), which is in Jena's handler.
+`GraphAnswers` gives both; the endpoint uses it with rdf-array on or off.
+
+- **CONSTRUCT.** Jena's `constructTriples` drops a triple whose object is a sequence, without a word
+  (`NodeUtils.isValidAsRDF`). Its `constructQuads` fills the same template and does not ask. `GraphAnswers.construct`
+  takes those quads, keeps the default graph's, and asks the question itself, sequences allowed. So Jena still
+  runs the query, with its time limit, and fills the template.
+- **A sequence in a template** is made by a `BIND` at the end of the WHERE clause (step 4): an unbound variable is
+  an empty slot, and a blank node in it is renewed for each solution. With `GROUP BY`, the template sees only the
+  groups' keys, so the grouping moves into a sub-SELECT of those keys and the `BIND` goes after it.
+- **DESCRIBE** is the description Jena's `DescribeBNodeClosure` gives, over graphs instead of models. The endpoint
+  runs the query as the SELECT that finds what to describe. Blank nodes inside a sequence are not followed, as on
+  the fork and in BeakGraph-rs. It also describes a resource in a graph named by a blank node, where Jena's
+  handler fails (TODO.md, BG-456). While rdf-array is on, the same description is Jena's handler
+  (`DescribeHandlerRegistry`), for a program that calls `execDescribe` itself.
 
 ### 2.8 The switch (S8)
 
 - `InitBeakGraph` (today: the default for the fork's switch) registers BeakGraph's readers, functions,
   property functions and writers when rdf-array is on, and nothing when it is off. `SeqTerms.setEnabled`
   registers or unregisters them, putting stock's factories back.
+- A class that registers itself must not start Jena from its own static fields: Jena's start-up calls it back
+  before it has them, and it registers a null. Such fields are in a nested class, and Jena is started before any
+  lock is taken. `FirstTouchTest` makes each entry point the first thing a fresh JVM touches, 40 ways (step 7).
 - Readers and writers are global registries, so the switch stays JVM-wide for parsing and writing, as now.
   Functions and property functions can be scoped to a dataset.
 - Off is stock Jena exactly: BeakGraph registers nothing. A build refuses a sequence term and stamps v6,
@@ -240,7 +250,7 @@ The rewrite reads a query with SPARQL-array's grammar and writes stock SPARQL (A
 | `StatementImpl.createObject` throws for a `Node_Ext` | Model-API code over data with sequences fails: `Model.listStatements()`, `getProperty`, Jena's DESCRIBE handler. While rdf-array is on this reaches every Turtle or TriG file with a collection that the JVM reads into a `Model`, BeakGraph's or not, since the readers are global: step 3 met it in the test suites' own manifests. BeakGraph's main code puts no sequence in a `Model` (VoID counts only IRIs as classes; the server's metadata has no lists) and avoids it for graph answers (§2.7); a program that embeds BeakGraph may not | accept a `Node_Ext` as a resource (the fork's `335ff4d986` does this for its term) |
 | `IsoMatcher` does not look inside a `Node_Ext`, and `BNodeIso` takes no two for equal | graphs with blank nodes inside sequences do not compare isomorphic, and `ResultsCompare` in order finds results with sequences different | test-only: BeakGraph's tests use `SeqIso` (step 3), which hands stock's `IsoMatcher` each sequence as nested triple terms |
 | `NodeCmp.compareRDFTerms` throws on an unknown node kind | a query over a dataset that is not BeakGraph's (an in-memory one) cannot order sequences | a fallback comparator for `Node_Ext` |
-| `NodeUtils.isValidAsRDF` refuses a `Node_Ext` | stock CONSTRUCT over a non-BeakGraph dataset drops the triple | accept a concrete `Node_Ext` |
+| `NodeUtils.isValidAsRDF` refuses a `Node_Ext` | a program's own `execConstruct` drops the triple, without a word, over any dataset. `GraphAnswers.construct` does not, and the endpoint uses it (§2.7) | accept a concrete `Node_Ext` |
 | `FmtUtils` logs "Failed to turn a node into a string" | log noise when a query fails over a sequence | none needed |
 | Third-party Jena code (SHACL, Fuseki's other services) | does not know the term | — |
 
@@ -267,8 +277,8 @@ the copies show what is needed, and the plan does not depend on them.
 | 3 | **Done 2026-12-18, branch `stockjena`.** The readers (§2.2), registered when on; `SeqTerms.setEnabled` and `InitBeakGraph` register them (part of step 8) | M | 2 | stores byte for byte as the fork's. rdf-array on: the 2026-12-18 corpus four ways (plain, `-arrays`, `-arrays-only`, `-seqindex`), 2,264 stores each; its rdf-array files and Jena's Turtle tests on all six engines, four ways each, 1,632 stores. Off: 2,194 stores. No store differs, none is missing on either side, and the files refused are refused with the same errors |
 | 4 | **Done 2026-12-18, branch `stockjena`.** The rewrite (§2.3), the `bg:` functions, `bg:members`, `bg:match` (§2.4), folded back into the graph pattern on a store | L | 2 | SPARQL-array over stores. 119 queries, the contrib suite's and others on empty slots, joins and filters, over 45 stores (plain, `-seqindex`, `-arrays-only`): 5,355 answers, the fork's but in 17 queries. One needs step 5. In the other 16 the fork is wrong (TODO.md BG-466): the 12 with a filter were checked against the query's unfiltered rows. The contrib suite's own count waits for step 6, which reads its expected results |
 | 5 | **Done 2026-12-18, branch `stockjena`.** Order (§2.5): `ORDER BY`, top N, `MIN` and `MAX` | S | 4 | sequences in order as on the fork: 19 queries added to step 4's comparison, rows in their order, over 46 stores, agree on every one; in all 6,348 answers, and only the 16 queries the fork has wrong differ |
-| 6 | **Done 2026-12-18, branch `stockjena`.** Output (§2.6): results writers and readers, RDF writers, `-export` | M | 2 | byte for byte as the fork's. **Exports**: 2,264 stores of the corpus, plain and `-arrays-only`, as NT and NQ (index export and generic writer), TTL and TRIG: 27,168 files, none differs. **Results**: the SELECT queries of step 5's comparison over its 46 stores, as JSON, XML, CSV, TSV and text, and JSON, XML and TSV read back: 7,875 outputs; only the 16 queries the fork has wrong (BG-466) differ. **RDF**: those stores and the corpus in 12 of Jena's formats, 27,252 outputs; 219 differ, all pretty forms of 73 stores with a list or with a blank node inside a sequence, and each reads back as the same data |
-| 7 | CONSTRUCT and DESCRIBE (§2.7) | S | 4, 6 | the endpoint's graph answers |
+| 6 | **Done 2026-12-18, branch `stockjena`.** Output (§2.6): results writers and readers, RDF writers, `-export` | M | 2 | byte for byte as the fork's. **Exports**: 2,264 stores of the corpus, plain and `-arrays-only`, as NT and NQ (index export and generic writer), TTL and TRIG: 27,168 files, none differs. **Results**: the SELECT queries of step 5's comparison over its 46 stores, as JSON, XML, CSV, TSV and text, and JSON, XML and TSV read back: 51,750 outputs; only the 16 queries the fork has wrong (BG-466) differ. **RDF**: 7 of those stores and the corpus in 12 of Jena's formats, 27,252 outputs; 219 differ, all pretty forms of 73 stores with a list or with a blank node inside a sequence, and each reads back as the same data |
+| 7 | **Done 2026-12-18, branch `stockjena`.** CONSTRUCT and DESCRIBE (§2.7) | S | 4, 6 | the endpoint's graph answers. Every SELECT query of step 5's comparison made into a CONSTRUCT and a DESCRIBE, and 18 more, over its 46 stores: 18,814 answers, a DESCRIBE's triples in their order; only those of the 16 queries the fork has wrong (BG-466) differ |
 | 8 | The switch as registration (§2.8) | S | 3-7 | off is stock Jena exactly |
 | 9 | Conformance and parity (§5); retire the fork; docs (SPECIFICATIONS.md, INSTRUCTIONS.md, RDFARRY.md, TWOJENAS.md, CHANGELOG.md) | M | 8 | `master` builds from Maven Central |
 | 10 | Optional: propose the hooks of §3 to Apache Jena | S each | 9 | fewer copies |
@@ -279,8 +289,10 @@ the main test run has 491 of 3,249 tests failing, and every one needs a later st
 (step 7). The `rdfarray-off` run passes except for its two tests that turn rdf-array on and parse
 sequences (step 3): the W3C RDF 1.2 and SPARQL 1.2 suites pass on stock Jena with rdf-array off.
 
-After step 6 the main run has 12 of 3,420 tests failing, and all 12 wait for step 7 (CONSTRUCT). The
-`rdfarray-off` run passes, 611 tests. The contrib suite's SELECT and ASK tests pass; they compare results
+After step 7 both runs pass: 3,431 tests in the main run and 619 in `rdfarray-off`.
+
+After step 6 the main run had 12 of 3,420 tests failing, and all 12 waited for step 7 (CONSTRUCT). The
+`rdfarray-off` run passed, 611 tests. The contrib suite's SELECT and ASK tests pass; they compare results
 through `SeqIso.results`, because stock's comparison in order takes no two sequences for equal (§3).
 
 After step 5 the main run had 81 of 3,405 tests failing: 69 waited for step 6 and 12 for step 7. The
@@ -405,7 +417,7 @@ the fork on the class path. Run with `mvn -q dependency:build-classpath -Dmdep.o
 | `SolverRX3`, `SolverRX4` (sequence patterns) | `PropertyFunctionRegistry` | `bg:match`: `SequenceMatcher` on ids, a term-level matcher elsewhere |
 | `OpVars`, `VarFinder` (a slot leaves a variable unbound) | — (stock already handles property functions) | BeakGraph's planner, as now |
 | `NodeCmp`, `NodeValue` (order; sequences not cached) | `QC.setFactory` | `SeqOrder`, in `OpExecutorBG` and `GroupOnIds`; `SeqFunctions.value` |
-| `NodeUtils.isValidAsRDF`, `TemplateLib` (CONSTRUCT) | — | template filling in `BGSparqlService` |
+| `NodeUtils.isValidAsRDF`, `TemplateLib` (CONSTRUCT) | `constructQuads`, which does not ask | `GraphAnswers` |
 | `RowSetWriterJSON`, `XML`, `CSV`, `TSV` and the readers | `RowSetWriterRegistry`, `RowSetReaderRegistry` | adapted writers and readers (`rdfarray/results`) |
 | `NodeFormatterBase`, `NodeFmtLib` | `StreamRDFWriter.register`, `RDFWriterRegistry.register` | `SeqFormatter`, around any of Jena's formatters |
 | `TurtleShell` (blank nodes inside a sequence; lists) | `RDFWriterRegistry.register` | `SeqRdfWriters`: stock's `TurtleShell`, or the block form for those two |

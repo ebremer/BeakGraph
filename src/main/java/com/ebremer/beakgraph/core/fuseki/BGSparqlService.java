@@ -26,6 +26,7 @@ import org.apache.jena.query.QueryFactory;
 import org.apache.jena.query.ResultSet;
 import org.apache.jena.query.ResultSetFormatter;
 import org.apache.jena.riot.resultset.ResultSetLang;
+import com.ebremer.beakgraph.rdfarray.GraphAnswers;
 import com.ebremer.beakgraph.rdfarray.RdfArrayWriters;
 import org.apache.jena.rdf.model.Model;
 import org.apache.jena.rdf.model.ModelFactory;
@@ -269,9 +270,9 @@ public final class BGSparqlService {
      * already fully in RAM.
      */
     private static boolean containsTripleTerms(Model m) {
-        var it = m.listStatements();
+        var it = m.getGraph().find(); // the Model API throws for a sequence
         while (it.hasNext()) {
-            org.apache.jena.graph.Node o = it.next().getObject().asNode();
+            org.apache.jena.graph.Node o = it.next().getObject();
             if (o.isTripleTerm() || SeqTerms.isSeq(o)) {
                 return true;
             }
@@ -410,7 +411,9 @@ public final class BGSparqlService {
                 rewriteOutsideThePattern(execQuery, toStorage);
             }
             long timeoutSeconds = queryTimeoutSeconds();
-            var qexecBuilder = QueryExecution.dataset(ds).query(execQuery);
+            // A DESCRIBE is executed as the SELECT that finds what it describes (GraphAnswers).
+            var qexecBuilder = QueryExecution.dataset(ds)
+                    .query(execQuery.isDescribeType() ? GraphAnswers.selectOf(execQuery) : execQuery);
             if (timeoutSeconds > 0) {
                 qexecBuilder = qexecBuilder.timeout(timeoutSeconds, TimeUnit.SECONDS);
             }
@@ -459,7 +462,7 @@ public final class BGSparqlService {
                     }
                 } else if (execQuery.isConstructType() || execQuery.isDescribeType()) {
                     Iterator<Triple> triples = resolver.resolve(execQuery.isConstructType()
-                            ? qexec.execConstructTriples() : qexec.execDescribeTriples());
+                            ? GraphAnswers.construct(qexec) : GraphAnswers.describe(ds, execQuery, qexec).find());
                     boolean ntriples = format.equals("nt");
                     if (format.equals("ttl") || ntriples) {
                         // Streamed triple by triple: no Model, no size limit.
