@@ -29,6 +29,12 @@ This product bundles third-party code:
   QueryIterUnnest), adapted; SeqOrder.java - Jena 6.3.0's order of rows and its
   MIN and MAX (BindingComparator, AggMinBase, AggMaxBase), with that branch's
   order of sequences (NodeCmp) (Apache License 2.0; ASF headers retained).
+* src/main/java/com/ebremer/beakgraph/rdfarray/results - Apache Jena 6.3.0's
+  readers and writers of SPARQL results (org.apache.jena.riot.rowset.rw), with
+  the changes of Jena's rdf-array branch for sequence terms; SeqRdfWriters.java,
+  SeqFormatter.java and SeqText.java - adapted from its Turtle and TriG writers,
+  and from that branch's NodeFormatterBase, FmtUtils and NodeFactoryExtra
+  (Apache License 2.0; ASF headers retained, the changes named in each file).
 * src/test/java/com/ebremer/beakgraph/rdfarray/UndefSlotsStoreTest.java,
   SequenceQueriesStoreTest.java, ArraySyntaxExamplesStoreTest.java and
   RdfArrayReadersTest.java - Apache Jena's rdf-array branch tests TestUndefSlots,

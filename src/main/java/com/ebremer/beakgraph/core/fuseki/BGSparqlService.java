@@ -25,12 +25,13 @@ import org.apache.jena.query.QueryExecution;
 import org.apache.jena.query.QueryFactory;
 import org.apache.jena.query.ResultSet;
 import org.apache.jena.query.ResultSetFormatter;
+import org.apache.jena.riot.resultset.ResultSetLang;
+import com.ebremer.beakgraph.rdfarray.RdfArrayWriters;
 import org.apache.jena.rdf.model.Model;
 import org.apache.jena.rdf.model.ModelFactory;
 import org.apache.jena.riot.RDFDataMgr;
 import org.apache.jena.riot.RDFFormat;
 import org.apache.jena.riot.system.StreamRDF;
-import org.apache.jena.riot.system.StreamRDFWriter;
 import org.apache.jena.sparql.core.DatasetDescription;
 import org.apache.jena.sparql.engine.binding.Binding;
 import org.apache.jena.sparql.engine.binding.BindingBuilder;
@@ -419,20 +420,20 @@ public final class BGSparqlService {
                     if (format.equals("json")) {
                         resp.setContentType("application/sparql-results+json");
                         out = new ResponseOutput(resp.getOutputStream(), capture);
-                        ResultSetFormatter.outputAsJSON(out, rs);
+                        RdfArrayWriters.write(out, rs, ResultSetLang.RS_JSON);
                     } else if (format.equals("csv")) {
                         resp.setContentType("text/csv");
                         out = new ResponseOutput(resp.getOutputStream(), capture);
-                        ResultSetFormatter.outputAsCSV(out, rs);
+                        RdfArrayWriters.write(out, rs, ResultSetLang.RS_CSV);
                     } else if (format.equals("tsv")) {
                         // rdf-array's results table: a sequence in TSV is its Turtle spelling, which Jena's TSV writer gives.
                         resp.setContentType("text/tab-separated-values");
                         out = new ResponseOutput(resp.getOutputStream(), capture);
-                        ResultSetFormatter.outputAsTSV(out, rs);
+                        RdfArrayWriters.write(out, rs, ResultSetLang.RS_TSV);
                     } else {
                         resp.setContentType("application/sparql-results+xml");
                         out = new ResponseOutput(resp.getOutputStream(), capture);
-                        ResultSetFormatter.outputAsXML(out, rs);
+                        RdfArrayWriters.write(out, rs, ResultSetLang.RS_XML);
                     }
                 } else if (execQuery.isAskType()) {
                     // Negotiated like SELECT, through Jena's formatters: the
@@ -465,7 +466,7 @@ public final class BGSparqlService {
                         // (Turtle carries RDF 1.2 triple terms natively.)
                         resp.setContentType(ntriples ? "application/n-triples" : "text/turtle");
                         out = new ResponseOutput(resp.getOutputStream(), capture);
-                        StreamRDF stream = StreamRDFWriter.getWriterStream(out,
+                        StreamRDF stream = RdfArrayWriters.stream(out,
                                 ntriples ? RDFFormat.NTRIPLES : RDFFormat.TURTLE_BLOCKS);
                         stream.start();
                         if (!ntriples) {

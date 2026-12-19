@@ -222,7 +222,7 @@
                             <goal>test</goal>
                         </goals>
                         <configuration>
-                            <test>W3CRdf12SuiteTest,W3CSparql12SuiteTest,RdfArraySwitchTest,RdfArraySwitchCliTest,InitBeakGraphTest,RdfArrayReadersTest</test>
+                            <test>W3CRdf12SuiteTest,W3CSparql12SuiteTest,RdfArraySwitchTest,RdfArraySwitchCliTest,InitBeakGraphTest,RdfArrayReadersTest,RdfArrayWritersTest</test>
                             <failIfNoSpecifiedTests>false</failIfNoSpecifiedTests>
                             <systemPropertyVariables>
                                 <jena.rdfarray>false</jena.rdfarray>

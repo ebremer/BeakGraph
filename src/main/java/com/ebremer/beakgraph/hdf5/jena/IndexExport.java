@@ -7,6 +7,7 @@ import com.ebremer.beakgraph.hdf5.Index;
 import com.ebremer.beakgraph.hdf5.readers.HDF5Reader;
 import com.ebremer.beakgraph.hdf5.readers.IndexReader;
 import com.ebremer.beakgraph.hdf5.readers.PositionalDictionaryReader;
+import com.ebremer.beakgraph.rdfarray.SeqFormatter;
 import com.ebremer.beakgraph.utils.HDTBitmapDirectory;
 import java.io.BufferedWriter;
 import java.io.IOException;
@@ -20,6 +21,7 @@ import java.util.concurrent.atomic.AtomicLong;
 import org.apache.jena.atlas.io.IndentedLineBuffer;
 import org.apache.jena.atlas.lib.CharSpace;
 import org.apache.jena.graph.Node;
+import org.apache.jena.riot.out.NodeFormatter;
 import org.apache.jena.riot.out.NodeFormatterNT;
 import org.apache.jena.sparql.core.Quad;
 import org.slf4j.Logger;
@@ -39,7 +41,8 @@ import org.slf4j.LoggerFactory;
  *
  * <p>Output is byte-compatible with the generic path: terms are rendered by
  * Jena's own {@link NodeFormatterNT} (UTF-8 char space, exactly what
- * {@code StreamRDFWriter} uses for NTRIPLES/NQUADS), lines are
+ * {@code StreamRDFWriter} uses for NTRIPLES/NQUADS), an RDF-array sequence by
+ * BeakGraph's {@link SeqFormatter} around it, lines are
  * {@code s p o [g] .\n}, default-graph quads carry no graph term, and the
  * BeakGraph-internal metadata graphs ({@code urn:x-beakgraph:*}) are excluded.
  * Disable with {@code -Dbeakgraph.export.fastpath=false} to fall back to the
@@ -133,7 +136,7 @@ public final class IndexExport {
         private final long spNum, soNum;
         private final Writer w;
 
-        private final NodeFormatterNT fmt = new NodeFormatterNT(CharSpace.UTF8);
+        private final NodeFormatter fmt = new SeqFormatter(new NodeFormatterNT(CharSpace.UTF8));
         private final java.util.function.UnaryOperator<Node> termMap;
         /** Predicate ids are dense 1..N and the dictionary is small: a plain array, no boxed keys (BG-253). */
         private String[] predicateText;

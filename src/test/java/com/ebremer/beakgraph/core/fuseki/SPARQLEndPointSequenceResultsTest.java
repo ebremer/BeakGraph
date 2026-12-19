@@ -3,6 +3,7 @@ package com.ebremer.beakgraph.core.fuseki;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.ebremer.beakgraph.SeqIso;
 import com.ebremer.beakgraph.cmdline.Parameters;
 import com.ebremer.beakgraph.hdf5.writers.HDF5Writer;
 import java.io.ByteArrayInputStream;
@@ -102,7 +103,7 @@ class SPARQLEndPointSequenceResultsTest {
     private static void sameTerms(ResultSetRewindable expected, ResultSetRewindable actual, String what) {
         expected.reset();
         actual.reset();
-        assertTrue(ResultsCompare.equalsByTermAndOrder(expected, actual), what);
+        assertTrue(ResultsCompare.equalsByTermAndOrder(SeqIso.results(expected), SeqIso.results(actual)), what);
     }
 
     @Test

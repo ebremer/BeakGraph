@@ -598,8 +598,8 @@ public class BeakGraphCLI {
                 if ("NT".equals(fmt) && tryIndexExport(os, dsg, false, termMap)) {
                     return;
                 }
-                org.apache.jena.riot.system.StreamRDF stream = org.apache.jena.riot.system.StreamRDFWriter
-                        .getWriterStream(os, "NT".equals(fmt)
+                org.apache.jena.riot.system.StreamRDF stream = com.ebremer.beakgraph.rdfarray.RdfArrayWriters
+                        .stream(os, "NT".equals(fmt)
                                 ? org.apache.jena.riot.RDFFormat.NTRIPLES
                                 : org.apache.jena.riot.RDFFormat.TURTLE_BLOCKS);
                 stream.start();
@@ -613,8 +613,8 @@ public class BeakGraphCLI {
                 if ("NQ".equals(fmt) && tryIndexExport(os, dsg, true, termMap)) {
                     return;
                 }
-                org.apache.jena.riot.system.StreamRDF stream = org.apache.jena.riot.system.StreamRDFWriter
-                        .getWriterStream(os, "NQ".equals(fmt)
+                org.apache.jena.riot.system.StreamRDF stream = com.ebremer.beakgraph.rdfarray.RdfArrayWriters
+                        .stream(os, "NQ".equals(fmt)
                                 ? org.apache.jena.riot.RDFFormat.NQUADS
                                 : org.apache.jena.riot.RDFFormat.TRIG_BLOCKS);
                 stream.start();

@@ -1,6 +1,7 @@
 package com.ebremer.beakgraph;
 
 import com.ebremer.beakgraph.core.lib.SeqTerms;
+import java.util.ArrayList;
 import java.util.List;
 import org.apache.jena.datatypes.BaseDatatype;
 import org.apache.jena.datatypes.RDFDatatype;
@@ -8,10 +9,17 @@ import org.apache.jena.graph.Graph;
 import org.apache.jena.graph.Node;
 import org.apache.jena.graph.NodeFactory;
 import org.apache.jena.graph.Triple;
+import org.apache.jena.query.ResultSet;
+import org.apache.jena.query.ResultSetFactory;
+import org.apache.jena.query.ResultSetRewindable;
 import org.apache.jena.riot.out.NodeFmtLib;
 import org.apache.jena.sparql.core.DatasetGraph;
 import org.apache.jena.sparql.core.DatasetGraphFactory;
 import org.apache.jena.sparql.core.Quad;
+import org.apache.jena.sparql.engine.binding.Binding;
+import org.apache.jena.sparql.engine.binding.BindingBuilder;
+import org.apache.jena.sparql.exec.RowSet;
+import org.apache.jena.sparql.exec.RowSetStream;
 import org.apache.jena.sparql.graph.GraphFactory;
 import org.apache.jena.sparql.util.IsoMatcher;
 
@@ -87,14 +95,19 @@ public final class SeqIso {
     }
 
     /**
-     * {@code d} as N-Quads, its sequences spelled as BeakGraph's reader reads them. Stock Jena's writer refuses a
-     * sequence; BeakGraph's comes with STOCKJENA.md step 6.
+     * {@code rs} with its sequences encoded, for Jena's {@code ResultsCompare}: comparing in order, stock Jena
+     * takes no two sequences for equal ({@code BNodeIso}).
      */
-    public static void writeNQuads(java.io.OutputStream out, DatasetGraph d) {
-        java.io.PrintWriter w = new java.io.PrintWriter(new java.io.OutputStreamWriter(out, java.nio.charset.StandardCharsets.UTF_8));
-        d.find().forEachRemaining(q -> w.print(spell(q.getSubject()) + " " + spell(q.getPredicate()) + " " + spell(q.getObject())
-                + (q.isDefaultGraph() ? "" : " " + spell(q.getGraph())) + " .\n"));
-        w.flush();
+    public static ResultSetRewindable results(ResultSet rs) {
+        RowSet rows = RowSet.adapt(rs);
+        List<Binding> out = new ArrayList<>();
+        while (rows.hasNext()) {
+            Binding b = rows.next();
+            BindingBuilder bb = Binding.builder();
+            b.forEach((v, n) -> bb.add(v, encode(n)));
+            out.add(bb.build());
+        }
+        return ResultSetFactory.makeRewindable(ResultSet.adapt(RowSetStream.create(rows.getResultVars(), out.iterator())));
     }
 
     private static String spell(Node n) {

@@ -1,0 +1,65 @@
+/*
+ * Licensed to the Apache Software Foundation (ASF) under one
+ * or more contributor license agreements.  See the NOTICE file
+ * distributed with this work for additional information
+ * regarding copyright ownership.  The ASF licenses this file
+ * to you under the Apache License, Version 2.0 (the
+ * "License"); you may not use this file except in compliance
+ * with the License.  You may obtain a copy of the License at
+ *
+ *   https://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing,
+ * software distributed under the License is distributed on an
+ * "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY
+ * KIND, either express or implied.  See the License for the
+ * specific language governing permissions and limitations
+ * under the License.
+ *
+ *   SPDX-License-Identifier: Apache-2.0
+ */
+
+/*
+ * Changed for BeakGraph (STOCKJENA.md §2.6): adapted from Apache Jena 6.3.0's
+ * org.apache.jena.riot.rowset.rw.rs_json.ErrorEvent, as the rdf-array branch of Jena changed it:
+ * nothing but its package, for RowSetJSONStreaming.
+ */
+
+package com.ebremer.beakgraph.rdfarray.results;
+
+import org.apache.jena.riot.system.ErrorHandler;
+
+/** Immutable class capturing the parameters used by {@link ErrorHandler} */
+class ErrorEvent {
+    protected final String message;
+    protected final long line;
+    protected final long col;
+
+    public ErrorEvent(String message) {
+        this(message, -1, -1);
+    }
+
+    public ErrorEvent(String message, long line, long col) {
+        super();
+        this.message = message;
+        this.line = line;
+        this.col = col;
+    }
+
+    public String getMessage() {
+        return message;
+    }
+
+    public long getLine() {
+        return line;
+    }
+
+    public long getCol() {
+        return col;
+    }
+
+    @Override
+    public String toString() {
+        return message + ", line=" + line + ", col=" + col;
+    }
+}

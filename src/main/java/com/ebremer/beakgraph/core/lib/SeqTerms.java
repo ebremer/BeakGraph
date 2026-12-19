@@ -45,9 +45,10 @@ public final class SeqTerms {
      * (SPECIFICATIONS.md §4.1). {@code -rdfarray true}, the system property
      * {@code jena.rdfarray=true} or {@link #setEnabled(boolean)} turns it on.
      * The switch is BeakGraph's ({@link RdfArraySwitch}) and JVM-wide; on, it
-     * registers BeakGraph's readers and its SPARQL-array with Jena
+     * registers BeakGraph's readers, its SPARQL-array and its writers with Jena
      * ({@link com.ebremer.beakgraph.rdfarray.RdfArrayReaders},
-     * {@link com.ebremer.beakgraph.rdfarray.SparqlArray}, STOCKJENA.md §2.8).
+     * {@link com.ebremer.beakgraph.rdfarray.SparqlArray},
+     * {@link com.ebremer.beakgraph.rdfarray.RdfArrayWriters}, STOCKJENA.md §2.8).
      */
     public static boolean enabled() {
         return RdfArraySwitch.isEnabled();
@@ -55,13 +56,14 @@ public final class SeqTerms {
 
     /**
      * Turns rdf-array on or off (see {@link #enabled()}): registers BeakGraph's
-     * readers and its SPARQL parser, or puts back the ones they replaced. A
+     * readers, writers and SPARQL parser, or puts back the ones they replaced. A
      * parse already under way keeps the reader it started with.
      */
     public static void setEnabled(boolean on) {
         RdfArraySwitch.setEnabled(on);
         com.ebremer.beakgraph.rdfarray.RdfArrayReaders.apply(on);
         com.ebremer.beakgraph.rdfarray.SparqlArray.apply(on);
+        com.ebremer.beakgraph.rdfarray.RdfArrayWriters.apply(on);
     }
 
     /** Whether {@code n} is a sequence. */

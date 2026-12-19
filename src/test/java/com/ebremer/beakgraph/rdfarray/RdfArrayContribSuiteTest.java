@@ -133,7 +133,7 @@ class RdfArrayContribSuiteTest {
         WriterEngines.Engine engine = engine();
         Path nq = tmp.resolve(action.getFileName() + ".nq");
         try (var os = Files.newOutputStream(nq)) {
-            SeqIso.writeNQuads(os, parsed);
+            RDFDataMgr.write(os, parsed, Lang.NQUADS);
         }
         File dest = tmp.resolve(action.getFileName() + ".h5").toFile();
         String refused = refusedTerm(parsed);
@@ -276,7 +276,9 @@ class RdfArrayContribSuiteTest {
         ResultSetRewindable exp = ResultSetFactory.makeRewindable(expectedRs);
         ResultSetRewindable act = ResultSetFactory.makeRewindable(actualRs);
         boolean ordered = query.hasOrderBy();
-        boolean ok = ordered ? ResultsCompare.equalsByTermAndOrder(exp, act) : ResultsCompare.equalsByTerm(exp, act);
+        ResultSetRewindable e = SeqIso.results(exp);
+        ResultSetRewindable a = SeqIso.results(act);
+        boolean ok = ordered ? ResultsCompare.equalsByTermAndOrder(e, a) : ResultsCompare.equalsByTerm(e, a);
         if (!ok) {
             exp.reset();
             act.reset();
@@ -331,7 +333,7 @@ class RdfArrayContribSuiteTest {
             String stem = "store-" + Integer.toHexString(key.hashCode());
             Path nq = tmp.resolve(stem + ".nq");
             try (var os = Files.newOutputStream(nq)) {
-                SeqIso.writeNQuads(os, dsg);
+                RDFDataMgr.write(os, dsg, Lang.NQUADS);
             }
             File dest = tmp.resolve(stem + "." + container).toFile();
             engine.buildStore(nq.toFile(), dest);
