@@ -84,7 +84,7 @@ class DirLangSpillCodecTest {
         try (StreamingDictionaryWriter w = new StreamingDictionaryWriter(
                 workDir, "literals", 3, stringStats(),
                 DictionarySection.LITERALS,
-                new TreeSet<>(Set.of(RDF.dirLangString.getURI(), RDF.langString.getURI())),
+                new TreeSet<>(Set.of(RDF.dtDirLangString.getURI(), RDF.dtLangString.getURI())),
                 new TreeSet<>(Set.of("en")), true, null)) {
             w.encode(List.of(plain, ltr, rtl).iterator());
             // Read the spilled columns back through the production reader

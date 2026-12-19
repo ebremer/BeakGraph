@@ -20,7 +20,7 @@
  */
 
 /*
- * Changed for BeakGraph (STOCKJENA.md §2.2): adapted from Apache Jena 6.3.0's
+ * Changed for BeakGraph (STOCKJENA.md §2.2): adapted from Apache Jena 6.4.0's
  * org.apache.jena.riot.lang.LangTurtleBase, as the rdf-array branch of Jena changed it, with rdf-array
  * always on: a collection {@code ( ... )} is one RDF-array sequence term (SeqTerms), {@code ()} the
  * empty one and {@code undef} an empty slot in it, instead of an rdf:first/rdf:rest list. Registered
@@ -114,7 +114,8 @@ public abstract class LangTurtleBase extends LangBase {
 
             if ( lookingAt(KEYWORD) ) {
                 String text = t.getImage();
-                if ( text.equalsIgnoreCase("PREFIX") || text.equalsIgnoreCase("BASE") || text.equalsIgnoreCase("VERSION") ) {
+                // GRAPH is a TriG keyword, not a directive.
+                if ( ! text.equalsIgnoreCase("GRAPH")  ) {
                     directiveKeyword();
                     continue;
                 }
@@ -156,8 +157,11 @@ public abstract class LangTurtleBase extends LangBase {
             directiveVersion();
             return;
         }
+        handleUnrecognizedKeywordDirective(t, x);
+    }
 
-        exception(t, "Unrecognized keyword for directive: %s", x);
+    protected void handleUnrecognizedKeywordDirective(Token token, String directive) {
+        exception(token, "Unrecognized keyword for directive: %s", directive);
     }
 
     // Directive, @-form.
@@ -197,6 +201,7 @@ public abstract class LangTurtleBase extends LangBase {
                 skipIf(DOT);
             return;
         }
+        // No extension point. AtDirectives look like language tags.
         exception(t, "Unrecognized directive: %s", x);
     }
 

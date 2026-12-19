@@ -20,7 +20,7 @@
  */
 
 /*
- * Changed for BeakGraph (STOCKJENA.md §2.5): adapted from Apache Jena 6.3.0 (BindingComparator, AggMinBase,
+ * Changed for BeakGraph (STOCKJENA.md §2.5): adapted from Apache Jena 6.4.0 (BindingComparator, AggMinBase,
  * AggMaxBase), with the order of sequences of Jena's rdf-array branch (NodeCmp).
  */
 

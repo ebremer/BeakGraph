@@ -5,7 +5,8 @@
 - Goal: build BeakGraph on **stock Jena from Maven Central**, and carry rdf-array inside BeakGraph. BeakGraph
   registers its own pieces through Jena's extension points, and the switch is whether they are registered.
 - Status: done, and merged into `master` (2026-12-18), which builds on stock Jena 6.3.0 (§4).
-  Step 10, proposing hooks to Jena, is optional and open. A spike against stock Jena 6.3.0 (`tools/stockjena-spike`, results in Appendix A) shows what
+  Step 10, proposing hooks to Jena, is optional and open. `master` moved to Jena 6.4.0 the same day, the first upgrade
+  without the fork: four copied parsers took Jena's own patch, and one line of a test changed. A spike against stock Jena 6.3.0 (`tools/stockjena-spike`, results in Appendix A) shows what
   stock Jena does with a sequence term, and which of its failures BeakGraph can fix from outside.
 
 **Why.**

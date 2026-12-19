@@ -108,7 +108,7 @@ public final class RdfArrayWriters {
             }
             for (RDFFormat f : SeqRdfWriters.DATASETS) {
                 WriterDatasetRIOTFactory had = RDFWriterRegistry.getWriterDatasetFactory(f);
-                if (had != null) { // Jena 6.3.0 registers no dataset writer for TRIG_LONG.
+                if (had != null) { // Jena 6.4.0 registers no dataset writer for TRIG_LONG.
                     all.add(new Entry<>(() -> RDFWriterRegistry.getWriterDatasetFactory(f), x -> RDFWriterRegistry.register(f, x), DATASET));
                 }
             }
@@ -119,7 +119,7 @@ public final class RdfArrayWriters {
             return all;
         }
 
-        /** What Jena 6.3.0 registers for {@code format} ({@code StreamRDFWriter}'s static initializer). */
+        /** What Jena 6.4.0 registers for {@code format} ({@code StreamRDFWriter}'s static initializer). */
         static StreamRDFWriterFactory stockStream(RDFFormat format) {
             if (format.equals(RDFFormat.TURTLE_BLOCKS) || format.equals(RDFFormat.TRIG_BLOCKS)) {
                 return (out, f, context) -> new org.apache.jena.riot.writer.WriterStreamRDFBlocks(out, context);

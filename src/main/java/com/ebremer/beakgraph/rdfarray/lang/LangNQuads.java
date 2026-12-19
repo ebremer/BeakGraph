@@ -20,7 +20,7 @@
  */
 
 /*
- * Changed for BeakGraph (STOCKJENA.md §2.2): adapted from Apache Jena 6.3.0's
+ * Changed for BeakGraph (STOCKJENA.md §2.2): adapted from Apache Jena 6.4.0's
  * org.apache.jena.riot.lang.LangNQuads, as the rdf-array branch of Jena changed it, with rdf-array
  * always on: it extends BeakGraph's LangNTuple. Registered
  * for its languages only while rdf-array is on (RdfArrayReaders).
@@ -76,7 +76,7 @@ public class LangNQuads extends LangNTuple<Quad> {
 
     @Override
     protected final Quad parseOneStatement() {
-        if ( parsePossibleVersion() )
+        if ( parsePossibleKeywordDirective() )
             return null;
         return parseQuad();
     }

@@ -42,9 +42,9 @@
              the ver.* properties of org.apache.jena:jena:<version>'s POM: managed
              versions win over Jena's transitives, so a stale pin silently runs
              Jena on older libraries than it was built against (BG-195). -->
-        <!-- Branch stockjena: stock Jena from Maven Central. rdf-array lives in
+        <!-- Stock Jena from Maven Central. rdf-array lives in
              BeakGraph (STOCKJENA.md), no longer in a fork of Jena. -->
-        <jena.version>6.3.0</jena.version>
+        <jena.version>6.4.0</jena.version>
         <!--<arrow.version>18.3.0</arrow.version>-->
         <!--<jaxb.version>2.4.0-b180830.0359</jaxb.version>-->
         <!--<jetty.version>11.0.26</jetty.version>-->
@@ -68,7 +68,7 @@
         <jts.ver>1.20.0</jts.ver>
         <aircompressor.version>3.6</aircompressor.version>
         <commons.pool.ver>2.13.1</commons.pool.ver>
-        <!-- Matches the version Jena 6.3.0 manages (3.3.1); declared explicitly
+        <!-- Matches the version Jena 6.4.0 manages (3.3.1); declared explicitly
              because SimpleNodeTable, FCDReader and MultiTypeDictionaryReader use
              Caffeine directly (so don't rely on a transitive dep). -->
         <caffeine.version>3.3.1</caffeine.version>
@@ -118,7 +118,7 @@
                  dependencyConvergence rule (lib profile) sees one version across
                  Jena's transitive graph (commons-csv, commons-compress and
                  commons-fileupload2 ask for older ones). Kept at the versions
-                 Jena 6.3.0 manages: re-sync on every Jena bump (BG-195). -->
+                 Jena 6.4.0 manages: re-sync on every Jena bump (BG-195). -->
             <dependency>
                 <groupId>org.apache.commons</groupId>
                 <artifactId>commons-lang3</artifactId>

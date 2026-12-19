@@ -20,7 +20,7 @@
  */
 
 /*
- * Changed for BeakGraph (STOCKJENA.md §2.2): adapted from Apache Jena 6.3.0's
+ * Changed for BeakGraph (STOCKJENA.md §2.2): adapted from Apache Jena 6.4.0's
  * org.apache.jena.riot.lang.LangTurtle, as the rdf-array branch of Jena changed it, with rdf-array
  * always on: it extends BeakGraph's LangTurtleBase. Registered
  * for its languages only while rdf-array is on (RdfArrayReaders).

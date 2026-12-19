@@ -4,6 +4,18 @@ Notable changes to BeakGraph and its on-disk format. The format history is
 normative (SPECIFICATIONS.md §4.1); the rest is a summary of what a release
 brought and what a reader must rebuild.
 
+## Unreleased - Jena 6.4.0 (2026-12-18)
+
+* **Jena 6.4.0**, from 6.3.0. The libraries BeakGraph pins are at the versions 6.4.0 manages already.
+  - **Stores do not change.** 11,459 stores built under both, rdf-array on and off, on six engines, and 10,450 N-Triples
+    and TriG exports of them, are byte-identical.
+  - **`REPLACE()` follows XPath's `fn:replace` more closely** (Jena's change), so some queries answer differently: a `$n`
+    past the pattern's last group is replaced by nothing, where it was an error; `$` without a digit, or `\` before
+    anything but `$` and `\`, is an error; and with the `q` flag the replacement is taken as it is written.
+  - **Syntax errors** in a query give the position of the token that is wrong, not of the one before it.
+  - **Adapted copies of Jena's code** (STOCKJENA.md): four parsers changed in 6.4.0 (`LangNTuple`, `LangNTriples`,
+    `LangNQuads`, `LangTurtleBase`), and the changes are carried over. The other copied classes did not change.
+
 ## Unreleased - stock Jena (2026-12-18), branch `stockjena`, merged onto `master` 2026-12-18
 
 * **BeakGraph builds on stock Jena 6.3.0 again, from Maven Central** (STOCKJENA.md). The Jena fork is no longer needed:

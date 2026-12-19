@@ -20,7 +20,7 @@
  */
 
 /*
- * Changed for BeakGraph (STOCKJENA.md §2.6): adapted from Apache Jena 6.3.0's
+ * Changed for BeakGraph (STOCKJENA.md §2.6): adapted from Apache Jena 6.4.0's
  * org.apache.jena.riot.rowset.rw.RowSetReaderJSONStreaming, as the rdf-array branch of Jena changed it:
  * it reads with BeakGraph's RowSetJSONStreaming; the settings stay Jena's.
  */

@@ -20,7 +20,7 @@
  */
 
 /*
- * Changed for BeakGraph (STOCKJENA.md §2.7): the description is adapted from Apache Jena 6.3.0's
+ * Changed for BeakGraph (STOCKJENA.md §2.7): the description is adapted from Apache Jena 6.4.0's
  * org.apache.jena.sparql.core.describe.DescribeBNodeClosure, org.apache.jena.sparql.util.Closure and
  * org.apache.jena.sparql.exec.QueryExecDataset.describe, over graphs instead of models; isTerm is
  * NodeUtils.isValidAsRDF as Jena's rdf-array branch has it.

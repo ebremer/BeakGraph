@@ -20,7 +20,7 @@
  */
 
 /*
- * Changed for BeakGraph (STOCKJENA.md §2.6): the graph and dataset writers are adapted from Apache Jena 6.3.0's
+ * Changed for BeakGraph (STOCKJENA.md §2.6): the graph and dataset writers are adapted from Apache Jena 6.4.0's
  * org.apache.jena.riot.writer.TurtleWriter, TriGWriter and their kin.
  */
 

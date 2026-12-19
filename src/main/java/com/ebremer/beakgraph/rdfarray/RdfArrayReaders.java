@@ -21,7 +21,7 @@
 
 /*
  * Changed for BeakGraph (STOCKJENA.md §2.2): the reader around a parser is adapted from Apache Jena
- * 6.3.0's org.apache.jena.riot.lang.RiotParsers (AbstractReaderRIOTLang), over BeakGraph's parsers.
+ * 6.4.0's org.apache.jena.riot.lang.RiotParsers (AbstractReaderRIOTLang), over BeakGraph's parsers.
  */
 
 package com.ebremer.beakgraph.rdfarray;
