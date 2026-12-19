@@ -301,7 +301,7 @@ sequences (step 3): the W3C RDF 1.2 and SPARQL 1.2 suites pass on stock Jena wit
 
 After step 8 the `rdfarray-off` run passes, 623 tests. The main run, 3,435, was run twice, and each time one Zarr test
 failed, a different one, at a rename that Windows refuses now and then (TODO.md BG-467). Each passed in the other run,
-and step 7's code has the same failure as often.
+and step 7's code has the same failure as often. It is fixed since (a retry), and both runs pass.
 
 After step 7 both runs passed: 3,431 tests in the main run and 619 in `rdfarray-off`.
 

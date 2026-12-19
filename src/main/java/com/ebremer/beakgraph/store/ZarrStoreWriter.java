@@ -16,6 +16,7 @@ import java.io.UncheckedIOException;
 import java.nio.ByteBuffer;
 import java.nio.channels.Channels;
 import java.nio.channels.FileChannel;
+import java.nio.file.AccessDeniedException;
 import java.nio.file.Files;
 import java.nio.file.LinkOption;
 import java.nio.file.Path;
@@ -289,14 +290,14 @@ public final class ZarrStoreWriter implements WritableStore {
         if (Files.exists(path, LinkOption.NOFOLLOW_LINKS)) {
             // A directory cannot be replaced in one step: set the old one aside, and remove it once the new one is in.
             aside = path.resolveSibling(path.getFileName() + "." + Long.toUnsignedString(System.nanoTime(), 36) + ".old");
-            Files.move(path, aside, StandardCopyOption.ATOMIC_MOVE);
+            rename(path, aside);
         }
         try {
-            Files.move(built, path, StandardCopyOption.ATOMIC_MOVE);
+            rename(built, path);
         } catch (IOException | RuntimeException e) {
             if (aside != null) {
                 try {
-                    Files.move(aside, path, StandardCopyOption.ATOMIC_MOVE);
+                    rename(aside, path);
                 } catch (IOException back) {
                     e.addSuppressed(back);
                 }
@@ -305,6 +306,36 @@ public final class ZarrStoreWriter implements WritableStore {
         }
         if (aside != null) {
             deleteTree(aside);
+        }
+    }
+
+    /** How long {@link #rename} goes on trying, in milliseconds. */
+    private static final long RENAME_PATIENCE_MS = Long.getLong("beakgraph.zarr.rename.patience.ms", 3000);
+
+    /**
+     * Renames in one step. Windows refuses to rename a directory while any program has a file in it open, and
+     * something that watches new files (a virus scanner, an indexer) may hold one for some milliseconds after it
+     * is written: so a refusal is tried again for a while before it is believed (BG-467).
+     */
+    private static void rename(Path from, Path to) throws IOException {
+        long start = System.nanoTime();
+        for (long pause = 2; ; pause = Math.min(2 * pause, 100)) {
+            try {
+                Files.move(from, to, StandardCopyOption.ATOMIC_MOVE);
+                return;
+            } catch (AccessDeniedException e) {
+                long waited = (System.nanoTime() - start) / 1_000_000;
+                if (waited >= RENAME_PATIENCE_MS) {
+                    throw e;
+                }
+                logger.debug("Renaming {} was refused after {} ms; trying again", from, waited);
+                try {
+                    Thread.sleep(pause);
+                } catch (InterruptedException interrupted) {
+                    Thread.currentThread().interrupt();
+                    throw e;
+                }
+            }
         }
     }
 
