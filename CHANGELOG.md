@@ -4,6 +4,28 @@ Notable changes to BeakGraph and its on-disk format. The format history is
 normative (SPECIFICATIONS.md §4.1); the rest is a summary of what a release
 brought and what a reader must rebuild.
 
+## Unreleased, branch `stockjena` - stock Jena (2026-12-18)
+
+* **BeakGraph builds on stock Jena 6.3.0 again, from Maven Central** (STOCKJENA.md). The Jena fork is no longer needed:
+  rdf-array lives in BeakGraph (`rdfarray/`), registered through Jena's own extension points while it is on. Upgrading
+  Jena no longer means porting a fork; about 6,400 lines adapted from Jena must be compared with each release.
+  - **Stores do not change.** 12,882 stores built by both, rdf-array on and off, six engines, `-arrays`,
+    `-arrays-only` and `-seqindex`, are byte-identical to the fork build's.
+  - **Off is stock Jena** (`-rdfarray false`, the default), checked against Jena without BeakGraph.
+  - **Filters after an empty slot are right now (BG-466).** On the fork a FILTER on a variable that a slot left unbound
+    could run before a later pattern bound it, and lose or keep the wrong rows. Such queries give other answers now.
+  - **For programs that embed BeakGraph.** Jena's own API does not know a sequence. `execConstruct` drops a triple whose
+    object is one, without a word: use `GraphAnswers.construct`. The Model API throws for one (`listStatements`, ...):
+    use the Graph API. SPARQL Update does not read SPARQL-array, and a query over data that is not a
+    BeakGraph store cannot order sequences. The endpoint and `-export` are not affected.
+  - **Pretty Turtle and TriG** use the block form for data with an `rdf:first`/`rdf:rest` list, or with a blank node
+    inside a sequence, while rdf-array is on.
+  - **Speed.** Scans, `UNNEST`, `ORDER BY` and results as on the fork, or faster; short queries up to 4 ms
+    slower, the N-Triples export of a store with 400,000 sequences 0.92 s where it took 0.79 s.
+* **DESCRIBE of a resource in a graph named by a blank node** no longer fails at the endpoint (BG-456).
+* **Writing a Zarr store on Windows** no longer fails when another program holds one of its new files for a moment
+  (BG-467).
+
 ## Unreleased, branch `rdfarray` - format v7 (2026-11), merged onto `master` 2026-12-18
 
 * **A sequence written in a query is always found (BG-465).** Looking one up could fail with

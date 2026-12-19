@@ -4,8 +4,8 @@
   Jena fork (`6.3.0-array-SNAPSHOT`, the `rdf-array` branch of `ebremer/jena`; TWOJENAS.md, RDFARRY.md §3.1).
 - Goal: build BeakGraph on **stock Jena from Maven Central**, and carry rdf-array inside BeakGraph. BeakGraph
   registers its own pieces through Jena's extension points, and the switch is whether they are registered.
-- Status: in progress. Step 1 is on `master`; steps 2 to 8 are on branch `stockjena`, which builds on stock
-  Jena 6.3.0 (§4). A spike against stock Jena 6.3.0 (`tools/stockjena-spike`, results in Appendix A) shows what
+- Status: done (2026-12-18), on branch `stockjena`, which builds on stock Jena 6.3.0 (§4); not merged into `master`.
+  Step 10, proposing hooks to Jena, is optional and open. A spike against stock Jena 6.3.0 (`tools/stockjena-spike`, results in Appendix A) shows what
   stock Jena does with a sequence term, and which of its failures BeakGraph can fix from outside.
 
 **Why.**
@@ -290,7 +290,7 @@ the copies show what is needed, and the plan does not depend on them.
 | 6 | **Done 2026-12-18, branch `stockjena`.** Output (§2.6): results writers and readers, RDF writers, `-export` | M | 2 | byte for byte as the fork's. **Exports**: 2,264 stores of the corpus, plain and `-arrays-only`, as NT and NQ (index export and generic writer), TTL and TRIG: 27,168 files, none differs. **Results**: the SELECT queries of step 5's comparison over its 46 stores, as JSON, XML, CSV, TSV and text, and JSON, XML and TSV read back: 51,750 outputs; only the 16 queries the fork has wrong (BG-466) differ. **RDF**: 7 of those stores and the corpus in 12 of Jena's formats, 27,252 outputs; 219 differ, all pretty forms of 73 stores with a list or with a blank node inside a sequence, and each reads back as the same data |
 | 7 | **Done 2026-12-18, branch `stockjena`.** CONSTRUCT and DESCRIBE (§2.7) | S | 4, 6 | the endpoint's graph answers. Every SELECT query of step 5's comparison made into a CONSTRUCT and a DESCRIBE, and 18 more, over its 46 stores: 18,814 answers, a DESCRIBE's triples in their order; only those of the 16 queries the fork has wrong (BG-466) differ |
 | 8 | **Done 2026-12-18, branch `stockjena`.** The switch as registration (§2.8) | S | 3-7 | off is stock Jena: 76,591 lines of a probe's output the same as without BeakGraph, but where Jena varies by itself |
-| 9 | Conformance and parity (§5); retire the fork; docs (SPECIFICATIONS.md, INSTRUCTIONS.md, RDFARRY.md, TWOJENAS.md, CHANGELOG.md) | M | 8 | `master` builds from Maven Central |
+| 9 | **Done 2026-12-18, branch `stockjena`, but for the merge.** Conformance and parity (§5); docs (SPECIFICATIONS.md, RDFARRY.md, INSTRUCTIONS.md, CHANGELOG.md) | M | 8 | Jena comes from Maven Central; once merged, `master`'s too. Falcon does not yet, as before (README.md) |
 | 10 | Optional: propose the hooks of §3 to Apache Jena | S each | 9 | fewer copies |
 
 The branch is red from step 2 until step 4 delivers; steps 5-7 can go in any order after it. After step 2
@@ -348,6 +348,20 @@ DESCRIBE 600. In all about 8,800, of which about 6,400 are adapted or ported.
 - **Jena's own suites are untouched**: BeakGraph no longer changes Jena.
 - **Speed**: the `UNNEST` demo query of RDFARRY.md (50 portraits, 0.07 s with the fork) and the sequence
   matching benchmark (`SequenceMatchingBenchmarkTest`), within the fork build's times.
+
+**Result (2026-12-18, the final code).**
+
+- **Stores**: 12,882 compared, none differs: the corpus with rdf-array on (plain, `-arrays`, `-arrays-only`,
+  `-seqindex`; 2,264 stores each) and off (2,194), and its array files on six engines, four ways each (1,632).
+- **Tests**: 3,437 and 623 (`rdfarray-off`), none failing. CI's seven other runs (methods 1, 3 and 4, packed arrays,
+  the element index, v8, the term-level solver) pass too. BeakGraph-rs's 197 SPARQL-array tests are the contrib
+  suite's own files, which pass here.
+- **Answers and output**: steps 6 and 7 (§4), repeated on step 8's code: only the 16 queries of BG-466 differ.
+- **Speed**, medians of three rounds on a quiet machine, fork → here: `UNNEST` of 2 million members 1.06 → 1.03 s;
+  scans and filters of 400,000 sequences 18 to 79 → 20 to 39 ms; `GROUP BY` 54 → 40 ms; results in JSON, XML, CSV and
+  TSV within 5%. **Not within the fork's times**, which §5 asks: an exact lookup 0.12 → 0.26 ms, the sum of all
+  400,000 `SEQLEN`s 4.7 → 8.5 ms, a join 3.9 → 5.2 ms, an index or slice of long sequences 0.9 → 1.2 ms, and the N-Triples export
+  0.79 → 0.92 s.
 
 ---
 

@@ -227,7 +227,7 @@ public class OpExecutorBG extends OpExecutor {
         boolean sequences = com.ebremer.beakgraph.core.lib.SeqTerms.holdsPattern(pattern);
         if (sequences && PatternMatchBG.delegateSequences()) {
             // A sequence pattern by layer A (RDFARRY.md §3.7): the whole BGP to
-            // jena-array's solver, in written order, the filters after it.
+            // the term-level solver (SequencePatterns.solve), in written order, the filters after it.
             return PatternMatchBG.delegate(graph, pattern, input, exprs, execCxt);
         }
         if ( pattern.size() >= 2 ) {

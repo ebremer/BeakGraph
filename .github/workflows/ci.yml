@@ -47,7 +47,8 @@ jobs:
           mvn -B -DskipTests -f benchmarks/pom.xml package
       - name: RDF 1.2 / SPARQL 1.2 / rdf-array suites on the disk and parallel engines
         # The vendored W3C suites, the triple-term tests and the rdf-array
-        # harness (rdf-tests-contrib and the fork's ported engine tests,
+        # harness (rdf-tests-contrib and the engine tests ported from Jena's
+        # rdf-array branch,
         # RDFARRY.md step 4) build through the engine named by
         # beakgraph.test.engine (method 0 in the run above). Re-run them on the
         # disk pipeline (method 1) and the parallel one (method 3) so the
@@ -59,8 +60,8 @@ jobs:
           # And the rdf-array harness over -arrays stores, every numeric sequence
           # packed, so its queries read packed sequences (RDFARRY.md section 3.6).
           mvn -B -Plib test -Dsurefire.failIfNoSpecifiedTests=false -Dtest='RdfArrayContribSuiteTest,UndefSlotsStoreTest,SequenceQueriesStoreTest,ArraySyntaxExamplesStoreTest' -Dbeakgraph.test.arrays=1,1 -Dbeakgraph.test.engine=method1
-          # And the fork's ported engine tests with sequence patterns handed to
-          # jena-array's solver (RDFARRY.md section 3.7, layer A), the reference
+          # And the ported engine tests with sequence patterns handed to the
+          # term-level solver (RDFARRY.md section 3.7, layer A), the reference
           # the id-level matcher is held to; the contrib suite runs both routes
           # by itself.
           mvn -B -Plib test -Dsurefire.failIfNoSpecifiedTests=false -Dtest='UndefSlotsStoreTest,SequenceQueriesStoreTest,ArraySyntaxExamplesStoreTest' -Dbeakgraph.sequences.delegate=true

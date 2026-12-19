@@ -15,6 +15,12 @@
   reorder's costs for sequence patterns, is done (2026-11-25). Step 9, format v8 (`-arrays-only`: numeric
   sequences stored only as arrays), is done on every engine (2026-11-25).
 
+> **Since 2026-12-18 BeakGraph needs no fork of Jena.** On branch `stockjena` it builds on stock Jena 6.3.0, and what
+> this document has in the Jena fork (`Node_Seq`, the parsers, SPARQL-array, the solver, the results writers) is in
+> BeakGraph, under `rdfarray/`: STOCKJENA.md, whose Appendix B says where each piece went. Decision D1 and §3.1 are
+> history. The stores did not change, nor the sections on storage, arrays, matching on ids and the element index. The
+> "reference route" is now `SequencePatterns.solve`, adapted from the fork's solver.
+
 rdf-array adds one kind of RDF term, the **sequence**. `( 1 2 3 )` is one term holding three terms in order,
 and `()` is the empty sequence. Sequences nest, and they stand where an object stands. rdf-undef adds the
 **slot**: `( 1 undef 3 )` has three positions and nothing at the second. This plan has three parts:
@@ -192,7 +198,7 @@ BeakGraph's store abstraction (`WritableStore`, `OpenStore`) is narrower than Fa
 
 ## 3. Design
 
-### 3.1 The dependency (D1)
+### 3.1 The dependency (D1; history, see STOCKJENA.md)
 
 **Where the port lives (decided 2026-11-24).**
 

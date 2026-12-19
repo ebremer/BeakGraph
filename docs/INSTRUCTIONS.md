@@ -500,7 +500,7 @@ holds the knobs of the endpoint, of remote reads and of the writers:
 | `beakgraph.group.flush` | `8192` | Groups a worker keeps to itself before handing them on to the common table, which bounds what workers hold between them when a query has many groups. |
 | `beakgraph.scan.parallel.threshold` | `65536` | Minimum index position range for a scan-shaped first pattern (`?s ?p ?o`, or `?s <p> ?o`) to run as a chunked PARALLEL scan on the shared worker pool. `0` (or negative) disables parallel scanning. Chunks stop on query timeout/cancel and on early close (LIMIT), and a scan whose consumer is dropped without closing it is stopped once the iterator is garbage-collected. Only a top-level execution parallelizes: a pattern re-executed per outer row (inside `OPTIONAL`, `EXISTS`, `GRAPH ?g`) runs sequentially, and a store read through an HTTP channel is never chunked (every read is serialized behind the channel's lock). It is also the number of rows after which a walk over the named graphs (`GRAPH ?g`) hands the graphs it has left to parallel workers, and the number of positions from which one graph's scan is divided among the workers of a group (`beakgraph.group.fastpath`), for which a predicate's scan counts its rows; `0` keeps a group on one thread too. |
 | `beakgraph.scan.parallel.minchunk` | `16384` | Smallest chunk (index positions) a parallel scan is split into. Lower it only to force multi-chunk scans on small stores (tests). |
-| `jena.rdfarray` | unset: off | `true` turns rdf-array on, `false` off (see `-rdfarray`), for every parser and writer made from then on. It is the Jena fork's switch, `org.apache.jena.system.RDFArray`, which the fork alone leaves on; unset, BeakGraph turns it off when Jena starts (`InitBeakGraph`). A program that embeds BeakGraph can also call `SeqTerms.setEnabled(true)`. |
+| `jena.rdfarray` | unset: off | `true` turns rdf-array on, `false` off (see `-rdfarray`), for every parser and writer made from then on. While it is on, BeakGraph registers its own parsers, functions and writers with Jena (`InitBeakGraph`, when Jena starts); off, Jena is as it ships. A program that embeds BeakGraph can also call `SeqTerms.setEnabled(true)`. |
 | `beakgraph.jsonld.remote` | `false` | What `-jsonLdRemote` sets: allow JSON-LD `@context` references to be fetched over http(s) (30 s timeout). |
 | `beakgraph.parser.chunk` | Jena default (100000) | Quads per chunk the RDF parser thread hands to the ingest. |
 | `beakgraph.parser.queue` | Jena default (10) | Chunks the parser thread may run ahead of the ingest; with the chunk size this bounds the parsed-but-not-ingested quads held in RAM. |
@@ -555,7 +555,7 @@ cannot be renamed: stop or drain the readers first.
   forms - an HDF5 file, a Zarr directory and a Zarr ZIP archive hold the same
   arrays, byte for byte (§4a) - in format version 6, or 7 with `-rdfarray true`: the id sequences are
   block-structured (SPECIFICATIONS.md §5.1a), and v7 adds RDF-array sequences
-  (`sequenceStarts` / `sequenceElements`, branch `rdfarray`). v4 added the optional `langDirs`
+  (`sequenceStarts` / `sequenceElements`). v4 added the optional `langDirs`
   dataset for RDF 1.2 base-direction literals (`"x"@en--ltr`), v5 the optional
   `tripleTerms` component store for RDF 1.2 triple terms (`<<( s p o )>>`); a
   store holding neither feature has neither dataset. v3-v5 stores remain fully
@@ -591,7 +591,7 @@ than the running build supports is refused at open.
 | v4 | 0.18.0 | `langDirs` for `rdf:dirLangString`; composite (`cdt:`) literals ordered lexically | the source contained base-direction literals (a v3 store holds them as plain `"x"@en`) or `cdt:` literals (a pre-v4 store holding them is refused at open) |
 | v5 | 0.18.0 | RDF 1.2 triple terms (`tripleTerms` component store) | the source contained triple terms (a pre-v5 build could not store them) |
 | v6 | 0.19.0 | id sequences stored in blocks, each with its own width, with an in-memory directory (SPECIFICATIONS.md §5.1a) | never for correctness: v3-v5 stores read as before; rebuild for the smaller indexes. A v6 store is refused by earlier builds |
-| v7 | branch `rdfarray` | RDF-array sequences and empty slots (`sequenceStarts` / `sequenceElements`, SPECIFICATIONS.md §7.6b); written by every engine | never: v3-v6 stores read as before. A v7 store is refused by earlier builds |
+| v7 | 2026-11 | RDF-array sequences and empty slots (`sequenceStarts` / `sequenceElements`, SPECIFICATIONS.md §7.6b); written by every engine | never: v3-v6 stores read as before. A v7 store is refused by earlier builds |
 
 With rdf-array off, the default, every engine stamps its store v6: it then holds no sequence, so it
 has v6's shape, and builds before v7 open it. With `-rdfarray true` it stamps v7, or v8 with

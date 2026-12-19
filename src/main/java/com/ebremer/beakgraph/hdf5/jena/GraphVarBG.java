@@ -251,7 +251,7 @@ public final class GraphVarBG {
 
     /**
      * A triple term that holds variables, or a sequence pattern: matched by
-     * unification (and a sequence pattern by jena-array's solver), which the
+     * unification (and a sequence pattern by {@code SequencePatterns.solve}), which the
      * walk leaves to the ordinary path.
      */
     private static boolean isPattern(Node n) {

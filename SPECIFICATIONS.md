@@ -2,7 +2,7 @@
 
 **Format version 7 — derived from and verified against BeakGraph 0.19.0 (2026-11-14; v6 stores the id sequences block-structured, §5.1a; v5 added RDF 1.2 triple terms). A store is kept in an HDF5 file (§3) or, the same store, in a Zarr hierarchy (§3a).**
 
-> **Format v7 (branch `rdfarray`).** The passages marked *v7* specify RDF-array sequences and their
+> **Format v7.** The passages marked *v7* specify RDF-array sequences and their
 > empty slots (§4.1, §6.1, §7.1–§7.4, §7.6b, §7.7, §9.5, Appendix C), as planned in `RDFARRY.md`.
 > Every writer stamps 7, and every engine writes sequences (`RDFARRY.md` steps 3 and 5): methods 0, 2
 > and 3 the same bytes, methods 1, 4 and 5 an isomorphic store.
@@ -741,7 +741,7 @@ Consequences and invariants:
 
 ### 7.6b Sequences (*v7*)
 
-> Branch `rdfarray`: every engine writes these rows (`RDFARRY.md` §3.4, steps 3 and 5).
+> Every engine writes these rows, with rdf-array on (`RDFARRY.md` §3.4, steps 3 and 5).
 
 RDF-array sequences are stored **structurally**, as triple terms are. A sequence is `( e1 e2 … )`: possibly
 empty, nested freely, and on rdf-undef possibly holding empty slots, `undef`.

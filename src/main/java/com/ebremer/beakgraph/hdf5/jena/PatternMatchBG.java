@@ -37,13 +37,13 @@ public class PatternMatchBG {
 
     /**
      * With {@code -Dbeakgraph.sequences.delegate=true}, a BGP holding a
-     * sequence pattern goes whole to jena-array's solver (RDFARRY.md §3.7,
+     * sequence pattern goes whole to the term-level solver (RDFARRY.md §3.7,
      * layer A) instead of matching on ids (layer B): the reference that
      * the id-level matcher is checked against, read per query.
      */
     public static final String DELEGATE_PROPERTY = "beakgraph.sequences.delegate";
 
-    /** Whether BGPs holding a sequence pattern go to jena-array's solver ({@link #DELEGATE_PROPERTY}). */
+    /** Whether BGPs holding a sequence pattern go to the term-level solver ({@link #DELEGATE_PROPERTY}). */
     static boolean delegateSequences() {
         return Boolean.getBoolean(DELEGATE_PROPERTY);
     }
