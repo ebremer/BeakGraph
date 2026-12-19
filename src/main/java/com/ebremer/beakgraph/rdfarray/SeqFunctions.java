@@ -66,7 +66,8 @@ public final class SeqFunctions {
         put(registry, SeqVocab.NOT_IN, 2, a -> NodeValue.booleanReturn(!in(a.get(0), a.get(1))));
     }
 
-    static void remove(FunctionRegistry registry) {
+    /** Takes them out of {@code registry}. */
+    public static void remove(FunctionRegistry registry) {
         for (String f : new String[] {SeqVocab.MAKE, SeqVocab.LENGTH, SeqVocab.IS, SeqVocab.AT, SeqVocab.SLICE,
                                       SeqVocab.IN, SeqVocab.NOT_IN}) {
             registry.remove(f);

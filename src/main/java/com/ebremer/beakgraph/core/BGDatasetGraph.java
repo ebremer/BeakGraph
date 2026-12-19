@@ -111,14 +111,24 @@ public class BGDatasetGraph extends DatasetGraphBase {
      * and BG datasets are not at the mercy of initialization order.
      */
     private static final class BGFunctions {
-        static final org.apache.jena.sparql.function.FunctionRegistry INSTANCE = build();
-        private static org.apache.jena.sparql.function.FunctionRegistry build() {
+        /** With SPARQL-array's functions, for executions while rdf-array is on, and without. */
+        private static final org.apache.jena.sparql.function.FunctionRegistry ON = build(true);
+        private static final org.apache.jena.sparql.function.FunctionRegistry OFF = build(false);
+
+        static org.apache.jena.sparql.function.FunctionRegistry current() {
+            return com.ebremer.beakgraph.core.lib.SeqTerms.enabled() ? ON : OFF;
+        }
+
+        private static org.apache.jena.sparql.function.FunctionRegistry build(boolean sequences) {
             org.apache.jena.sparql.function.FunctionRegistry global = org.apache.jena.sparql.function.FunctionRegistry.get();
             org.apache.jena.sparql.function.FunctionRegistry reg = org.apache.jena.sparql.function.FunctionRegistry.createFrom(global);
             reg.put(com.ebremer.ns.GEOF.sfIntersects.getURI(), com.ebremer.beakgraph.turbo.Intersects.class);
-            // SPARQL-array's functions, under BeakGraph's own IRIs: this copy is made once, whatever the switch
-            // says then, and only a query rewritten while rdf-array is on calls them.
-            com.ebremer.beakgraph.rdfarray.SeqFunctions.register(reg);
+            // The global registry has SPARQL-array's functions or not, as the switch was when this copy is made.
+            if (sequences) {
+                com.ebremer.beakgraph.rdfarray.SeqFunctions.register(reg);
+            } else {
+                com.ebremer.beakgraph.rdfarray.SeqFunctions.remove(reg);
+            }
             return reg;
         }
     }
@@ -150,7 +160,7 @@ public class BGDatasetGraph extends DatasetGraphBase {
         // another component may have overwritten (BG-63).
         QC.setFactory(context, OpExecutorBG.opExecFactoryBG);
         PropertyFunctionRegistry.set(context, BGPropertyFunctions.INSTANCE);
-        org.apache.jena.sparql.function.FunctionRegistry.set(context, BGFunctions.INSTANCE);
+        org.apache.jena.sparql.function.FunctionRegistry.set(context, BGFunctions.current());
         // Re-pin CDT support for each dataset: a later ARQ.setStrictMode() call
         // elsewhere in the JVM flips the global off, and BeakGraph's stored
         // cdt: literals need composite semantics to query correctly.

@@ -1,5 +1,6 @@
 package com.ebremer.beakgraph.rdfarray;
 
+import com.ebremer.beakgraph.core.lib.InitBeakGraph;
 import com.ebremer.beakgraph.rdfarray.results.RowSetReaderJSONStreaming;
 import com.ebremer.beakgraph.rdfarray.results.RowSetReaderTSV;
 import com.ebremer.beakgraph.rdfarray.results.RowSetReaderXML;
@@ -32,7 +33,6 @@ import org.apache.jena.riot.system.StreamRDFWriterFactory;
 import org.apache.jena.riot.system.StreamTriplesOnly;
 import org.apache.jena.riot.RDFLanguages;
 import org.apache.jena.sparql.exec.RowSet;
-import org.apache.jena.sys.JenaSystem;
 
 /**
  * What writes RDF-array sequences (STOCKJENA.md §2.6, §2.8). While rdf-array is on, Jena's writers of Turtle,
@@ -140,7 +140,7 @@ public final class RdfArrayWriters {
 
     /** Registers BeakGraph's writers, and its readers of results ({@code on}), or puts back the ones they replaced. */
     public static void apply(boolean on) {
-        JenaSystem.init(); // before the lock: Jena's start-up, on another thread, takes it
+        InitBeakGraph.ensureStarted(); // before the lock: Jena's start-up, on another thread, takes it
         applyStarted(on);
     }
 
@@ -162,14 +162,14 @@ public final class RdfArrayWriters {
 
     /** As {@link StreamRDFWriter#getWriterStream(OutputStream, RDFFormat)}, and it writes sequences whatever the switch says. */
     public static StreamRDF stream(OutputStream out, RDFFormat format) {
-        JenaSystem.init();
+        InitBeakGraph.ensureStarted();
         StreamRDF stream = SeqRdfWriters.stream(out, format, RIOT.getContext().copy());
         return RDFLanguages.isQuads(format.getLang()) ? stream : StreamTriplesOnly.exceptionOnQuads(stream);
     }
 
     /** Writes a SELECT's rows as {@code lang} (JSON, XML, CSV, TSV), sequences included whatever the switch says. */
     public static void write(OutputStream out, ResultSet rows, Lang lang) {
-        JenaSystem.init();
+        InitBeakGraph.ensureStarted();
         Registry.RESULT_WRITERS.get(lang).create(lang).write(out, RowSet.adapt(rows), null);
     }
 }

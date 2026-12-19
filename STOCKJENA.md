@@ -4,7 +4,7 @@
   Jena fork (`6.3.0-array-SNAPSHOT`, the `rdf-array` branch of `ebremer/jena`; TWOJENAS.md, RDFARRY.md §3.1).
 - Goal: build BeakGraph on **stock Jena from Maven Central**, and carry rdf-array inside BeakGraph. BeakGraph
   registers its own pieces through Jena's extension points, and the switch is whether they are registered.
-- Status: in progress. Step 1 is on `master`; steps 2 to 7 are on branch `stockjena`, which builds on stock
+- Status: in progress. Step 1 is on `master`; steps 2 to 8 are on branch `stockjena`, which builds on stock
   Jena 6.3.0 (§4). A spike against stock Jena 6.3.0 (`tools/stockjena-spike`, results in Appendix A) shows what
   stock Jena does with a sequence term, and which of its failures BeakGraph can fix from outside.
 
@@ -230,16 +230,26 @@ The rewrite reads a query with SPARQL-array's grammar and writes stock SPARQL (A
 
 ### 2.8 The switch (S8)
 
-- `InitBeakGraph` (today: the default for the fork's switch) registers BeakGraph's readers, functions,
-  property functions and writers when rdf-array is on, and nothing when it is off. `SeqTerms.setEnabled`
-  registers or unregisters them, putting stock's factories back.
-- A class that registers itself must not start Jena from its own static fields: Jena's start-up calls it back
-  before it has them, and it registers a null. Such fields are in a nested class, and Jena is started before any
-  lock is taken. `FirstTouchTest` makes each entry point the first thing a fresh JVM touches, 40 ways (step 7).
-- Readers and writers are global registries, so the switch stays JVM-wide for parsing and writing, as now.
-  Functions and property functions can be scoped to a dataset.
-- Off is stock Jena exactly: BeakGraph registers nothing. A build refuses a sequence term and stamps v6,
-  as now.
+- **On**, BeakGraph's pieces are registered: readers (`RdfArrayReaders`), query parsers, functions, property
+  functions and the DESCRIBE handler (`SparqlArray`), writers and results readers (`RdfArrayWriters`). `InitBeakGraph`
+  does it in Jena's start-up, `SeqTerms.setEnabled` at any time after. **Off**, the factories they replaced are put
+  back, the same objects and in the same order (`OffIsStockTest`). One exception: Jena does not give back the factory
+  of a stream writer, so eight formats get one that makes the same writer of Jena's.
+- **Off is stock Jena.** A probe that uses only Jena's API ran in three JVMs: Jena without BeakGraph, BeakGraph with
+  rdf-array off, and BeakGraph after on and off. 3,755 RDF files of Jena's and BeakGraph's tests parsed, each written
+  in 13 formats and queried, 9,585 query readings with their plans, results written and read back, and the registries
+  listed: the same, but for two files on which Jena without BeakGraph differs from run to run too.
+- A build with rdf-array off refuses a sequence term and stamps v6, as before.
+- A store's own function registry (`BGDatasetGraph`) has the sequence functions only while the switch is on, for a
+  dataset that was already open too.
+- The switch stays JVM-wide, since Jena's registries of readers and writers are.
+- **Start-up.** A class that registers itself must not start Jena from its own static fields: Jena's start-up calls it
+  back before it has them, and it registers a null. And `JenaSystem.init()` returns at once while another thread is
+  still starting Jena, so `InitBeakGraph.ensureStarted` waits for the end of it, with no lock held. `FirstTouchTest`
+  makes each entry point the first thing a fresh JVM touches, 40 ways, some raced against a second thread. A program
+  that starts Jena from two threads at once through Jena's own classes can still deadlock, with or without BeakGraph:
+  `Var`'s initializer waits for Jena's start-up, which waits for `Var` (TDB's optimizer). Call `JenaSystem.init()`
+  first.
 
 ---
 
@@ -279,7 +289,7 @@ the copies show what is needed, and the plan does not depend on them.
 | 5 | **Done 2026-12-18, branch `stockjena`.** Order (§2.5): `ORDER BY`, top N, `MIN` and `MAX` | S | 4 | sequences in order as on the fork: 19 queries added to step 4's comparison, rows in their order, over 46 stores, agree on every one; in all 6,348 answers, and only the 16 queries the fork has wrong differ |
 | 6 | **Done 2026-12-18, branch `stockjena`.** Output (§2.6): results writers and readers, RDF writers, `-export` | M | 2 | byte for byte as the fork's. **Exports**: 2,264 stores of the corpus, plain and `-arrays-only`, as NT and NQ (index export and generic writer), TTL and TRIG: 27,168 files, none differs. **Results**: the SELECT queries of step 5's comparison over its 46 stores, as JSON, XML, CSV, TSV and text, and JSON, XML and TSV read back: 51,750 outputs; only the 16 queries the fork has wrong (BG-466) differ. **RDF**: 7 of those stores and the corpus in 12 of Jena's formats, 27,252 outputs; 219 differ, all pretty forms of 73 stores with a list or with a blank node inside a sequence, and each reads back as the same data |
 | 7 | **Done 2026-12-18, branch `stockjena`.** CONSTRUCT and DESCRIBE (§2.7) | S | 4, 6 | the endpoint's graph answers. Every SELECT query of step 5's comparison made into a CONSTRUCT and a DESCRIBE, and 18 more, over its 46 stores: 18,814 answers, a DESCRIBE's triples in their order; only those of the 16 queries the fork has wrong (BG-466) differ |
-| 8 | The switch as registration (§2.8) | S | 3-7 | off is stock Jena exactly |
+| 8 | **Done 2026-12-18, branch `stockjena`.** The switch as registration (§2.8) | S | 3-7 | off is stock Jena: 76,591 lines of a probe's output the same as without BeakGraph, but where Jena varies by itself |
 | 9 | Conformance and parity (§5); retire the fork; docs (SPECIFICATIONS.md, INSTRUCTIONS.md, RDFARRY.md, TWOJENAS.md, CHANGELOG.md) | M | 8 | `master` builds from Maven Central |
 | 10 | Optional: propose the hooks of §3 to Apache Jena | S each | 9 | fewer copies |
 
@@ -289,7 +299,11 @@ the main test run has 491 of 3,249 tests failing, and every one needs a later st
 (step 7). The `rdfarray-off` run passes except for its two tests that turn rdf-array on and parse
 sequences (step 3): the W3C RDF 1.2 and SPARQL 1.2 suites pass on stock Jena with rdf-array off.
 
-After step 7 both runs pass: 3,431 tests in the main run and 619 in `rdfarray-off`.
+After step 8 the `rdfarray-off` run passes, 623 tests. The main run, 3,435, was run twice, and each time one Zarr test
+failed, a different one, at a rename that Windows refuses now and then (TODO.md BG-467). Each passed in the other run,
+and step 7's code has the same failure as often.
+
+After step 7 both runs passed: 3,431 tests in the main run and 619 in `rdfarray-off`.
 
 After step 6 the main run had 12 of 3,420 tests failing, and all 12 waited for step 7 (CONSTRUCT). The
 `rdfarray-off` run passed, 611 tests. The contrib suite's SELECT and ASK tests pass; they compare results

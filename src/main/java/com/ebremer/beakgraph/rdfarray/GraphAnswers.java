@@ -28,7 +28,9 @@
 
 package com.ebremer.beakgraph.rdfarray;
 
+import com.ebremer.beakgraph.core.lib.InitBeakGraph;
 import com.ebremer.beakgraph.core.lib.SeqTerms;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashSet;
 import java.util.Iterator;
@@ -59,7 +61,6 @@ import org.apache.jena.sparql.exec.RowSet;
 import org.apache.jena.sparql.graph.GraphFactory;
 import org.apache.jena.sparql.syntax.ElementGroup;
 import org.apache.jena.sparql.util.Context;
-import org.apache.jena.sys.JenaSystem;
 
 /**
  * The answers of CONSTRUCT and DESCRIBE over data with RDF-array sequences (STOCKJENA.md §2.7). Jena's
@@ -206,28 +207,37 @@ public final class GraphAnswers {
         public void finish() {}
     }
 
+    /** The handler of Jena's that {@link #HANDLER} replaced. */
+    private static DescribeHandlerFactory jenas;
+
     /** Puts {@link Handler} in the place of Jena's handler ({@code on}), or Jena's back. Another program's stays. */
     static void apply(boolean on) {
-        JenaSystem.init(); // before the lock, which its start-up takes; and Jena's registry cannot be its first class
+        InitBeakGraph.ensureStarted(); // before the lock, which its start-up takes; and Jena's registry cannot be its first class
         applyStarted(on);
     }
 
     private static synchronized void applyStarted(boolean on) {
         DescribeHandlerRegistry registry = DescribeHandlerRegistry.get();
-        for (DescribeHandlerFactory f : Iter.toList(registry.handlers())) {
+        List<DescribeHandlerFactory> handlers = Iter.toList(registry.handlers());
+        List<DescribeHandlerFactory> now = new ArrayList<>(handlers);
+        for (int i = 0; i < now.size(); i++) {
+            DescribeHandlerFactory f = now.get(i);
             if (on && f instanceof DescribeBNodeClosureFactory) {
-                registry.remove(f);
-                registry.add(HANDLER);
+                jenas = f;
+                now.set(i, HANDLER);
             } else if (!on && f == HANDLER) {
-                registry.remove(f);
-                registry.add(new DescribeBNodeClosureFactory());
+                now.set(i, jenas);
             }
+        }
+        if (!now.equals(handlers)) {
+            registry.clear();
+            now.reversed().forEach(registry::add); // it adds at the front
         }
     }
 
     /** Whether {@link Handler} is registered. */
     static boolean registered() {
-        JenaSystem.init();
+        InitBeakGraph.ensureStarted();
         return Iter.toList(DescribeHandlerRegistry.get().handlers()).contains(HANDLER);
     }
 }

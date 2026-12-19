@@ -31,8 +31,11 @@ import org.junit.jupiter.api.io.TempDir;
 /**
  * Whatever a program touches first, rdf-array is registered whole. Jena's start-up calls BeakGraph's classes
  * back, so one whose own fields start Jena was asked to register before it had them: GraphAnswers registered a
- * null handler for DESCRIBE. Each entry point is the first thing a JVM of its own does, the switch on and off,
- * and then from two threads at once.
+ * null handler for DESCRIBE. Each entry point is the first thing a JVM of its own does, the switch on and off.
+ *
+ * <p>Those that begin in BeakGraph are then raced against a thread that sets the switch, and one that starts Jena.
+ * The others begin in a class of Jena's, and two threads that do so may deadlock in Jena alone: one in
+ * {@code Var}'s initializer waits for Jena's start-up, which another runs and which waits for {@code Var}.
  */
 class FirstTouchTest {
 
@@ -50,14 +53,17 @@ class FirstTouchTest {
             "writers", () -> RdfArrayWriters.apply(true),
             "formatter", () -> new SeqFormatter(new org.apache.jena.riot.out.NodeFormatterNT())));
 
+    /** The touches whose first class is BeakGraph's. */
+    private static final List<String> OURS = List.of("setEnabled", "sequence", "describeRegistry", "stream", "writers");
+
     @TempDir
     Path dir;
 
     /** In the JVM of its own: the touch, then the whole of rdf-array on, off, and on again. */
     public static void main(String[] args) throws Exception {
         Runnable touch = TOUCHES.get(args[0]);
-        if (args[1].equals("threads")) {
-            Thread other = new Thread(() -> SeqTerms.setEnabled(true));
+        if (!args[1].equals("alone")) {
+            Thread other = new Thread(args[1].equals("jena") ? () -> org.apache.jena.sys.JenaSystem.init() : () -> SeqTerms.setEnabled(true));
             other.start();
             touch.run();
             other.join();
@@ -98,7 +104,7 @@ class FirstTouchTest {
         ExecutorService four = Executors.newFixedThreadPool(4);
         try {
             for (String touch : TOUCHES.keySet()) {
-                for (String how : List.of("alone", "threads")) {
+                for (String how : OURS.contains(touch) ? List.of("alone", "switch", "jena") : List.of("alone")) {
                     for (String property : List.of("true", "false")) {
                         runs.put(touch + " " + how + " " + property, four.submit(() -> run(touch, how, property)));
                     }
@@ -110,7 +116,7 @@ class FirstTouchTest {
         } finally {
             four.shutdownNow();
         }
-        assertEquals(TOUCHES.size() * 4, runs.size());
+        assertEquals(40, runs.size());
     }
 
     /** What went wrong in a JVM of its own; nothing, the empty string. */

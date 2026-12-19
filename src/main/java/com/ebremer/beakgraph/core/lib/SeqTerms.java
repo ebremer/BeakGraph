@@ -61,7 +61,7 @@ public final class SeqTerms {
      */
     public static void setEnabled(boolean on) {
         // First, and with no lock held: Jena's start-up registers the same things (InitBeakGraph).
-        org.apache.jena.sys.JenaSystem.init();
+        InitBeakGraph.ensureStarted();
         RdfArraySwitch.setEnabled(on);
         com.ebremer.beakgraph.rdfarray.RdfArrayReaders.apply(on);
         com.ebremer.beakgraph.rdfarray.SparqlArray.apply(on);
