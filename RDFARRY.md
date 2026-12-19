@@ -15,7 +15,7 @@
   reorder's costs for sequence patterns, is done (2026-11-25). Step 9, format v8 (`-arrays-only`: numeric
   sequences stored only as arrays), is done on every engine (2026-11-25).
 
-> **Since 2026-12-18 BeakGraph needs no fork of Jena.** On branch `stockjena` it builds on stock Jena 6.3.0, and what
+> **Since 2026-12-18 BeakGraph needs no fork of Jena.** It builds on stock Jena 6.3.0, and what
 > this document has in the Jena fork (`Node_Seq`, the parsers, SPARQL-array, the solver, the results writers) is in
 > BeakGraph, under `rdfarray/`: STOCKJENA.md, whose Appendix B says where each piece went. Decision D1 and §3.1 are
 > history. The stores did not change, nor the sections on storage, arrays, matching on ids and the element index. The

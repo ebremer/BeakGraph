@@ -4,7 +4,7 @@ Notable changes to BeakGraph and its on-disk format. The format history is
 normative (SPECIFICATIONS.md §4.1); the rest is a summary of what a release
 brought and what a reader must rebuild.
 
-## Unreleased, branch `stockjena` - stock Jena (2026-12-18)
+## Unreleased - stock Jena (2026-12-18), branch `stockjena`, merged onto `master` 2026-12-18
 
 * **BeakGraph builds on stock Jena 6.3.0 again, from Maven Central** (STOCKJENA.md). The Jena fork is no longer needed:
   rdf-array lives in BeakGraph (`rdfarray/`), registered through Jena's own extension points while it is on. Upgrading

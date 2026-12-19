@@ -4,7 +4,7 @@
   Jena fork (`6.3.0-array-SNAPSHOT`, the `rdf-array` branch of `ebremer/jena`; TWOJENAS.md, RDFARRY.md §3.1).
 - Goal: build BeakGraph on **stock Jena from Maven Central**, and carry rdf-array inside BeakGraph. BeakGraph
   registers its own pieces through Jena's extension points, and the switch is whether they are registered.
-- Status: done (2026-12-18), on branch `stockjena`, which builds on stock Jena 6.3.0 (§4); not merged into `master`.
+- Status: done, and merged into `master` (2026-12-18), which builds on stock Jena 6.3.0 (§4).
   Step 10, proposing hooks to Jena, is optional and open. A spike against stock Jena 6.3.0 (`tools/stockjena-spike`, results in Appendix A) shows what
   stock Jena does with a sequence term, and which of its failures BeakGraph can fix from outside.
 
@@ -290,7 +290,7 @@ the copies show what is needed, and the plan does not depend on them.
 | 6 | **Done 2026-12-18, branch `stockjena`.** Output (§2.6): results writers and readers, RDF writers, `-export` | M | 2 | byte for byte as the fork's. **Exports**: 2,264 stores of the corpus, plain and `-arrays-only`, as NT and NQ (index export and generic writer), TTL and TRIG: 27,168 files, none differs. **Results**: the SELECT queries of step 5's comparison over its 46 stores, as JSON, XML, CSV, TSV and text, and JSON, XML and TSV read back: 51,750 outputs; only the 16 queries the fork has wrong (BG-466) differ. **RDF**: 7 of those stores and the corpus in 12 of Jena's formats, 27,252 outputs; 219 differ, all pretty forms of 73 stores with a list or with a blank node inside a sequence, and each reads back as the same data |
 | 7 | **Done 2026-12-18, branch `stockjena`.** CONSTRUCT and DESCRIBE (§2.7) | S | 4, 6 | the endpoint's graph answers. Every SELECT query of step 5's comparison made into a CONSTRUCT and a DESCRIBE, and 18 more, over its 46 stores: 18,814 answers, a DESCRIBE's triples in their order; only those of the 16 queries the fork has wrong (BG-466) differ |
 | 8 | **Done 2026-12-18, branch `stockjena`.** The switch as registration (§2.8) | S | 3-7 | off is stock Jena: 76,591 lines of a probe's output the same as without BeakGraph, but where Jena varies by itself |
-| 9 | **Done 2026-12-18, branch `stockjena`, but for the merge.** Conformance and parity (§5); docs (SPECIFICATIONS.md, RDFARRY.md, INSTRUCTIONS.md, CHANGELOG.md) | M | 8 | Jena comes from Maven Central; once merged, `master`'s too. Falcon does not yet, as before (README.md) |
+| 9 | **Done 2026-12-18, merged into `master`.** Conformance and parity (§5); docs (SPECIFICATIONS.md, RDFARRY.md, INSTRUCTIONS.md, CHANGELOG.md) | M | 8 | `master`'s Jena comes from Maven Central. Falcon does not yet, as before (README.md) |
 | 10 | Optional: propose the hooks of §3 to Apache Jena | S each | 9 | fewer copies |
 
 The branch is red from step 2 until step 4 delivers; steps 5-7 can go in any order after it. After step 2
