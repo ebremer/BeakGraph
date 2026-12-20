@@ -285,7 +285,9 @@ public class LWSMetadataGenerator {
      * The same fingerprint as {@link #treeSignature}, read back from a generated
      * or cached model. A model still using the pre-alignment vocabulary gets an
      * entry no tree produces, so it never matches and is regenerated - even for
-     * a tree of directories only, whose entries carry no modification time.
+     * a tree of directories only, whose entries carry no modification time. So
+     * does one that gives a file a media type no longer used
+     * ({@link CustomFileTypeDetector#RETIRED}), which no change of the tree shows.
      */
     public static Set<String> modelSignature(Model model) {
         Set<String> signature = new HashSet<>();
@@ -294,6 +296,12 @@ public class LWSMetadataGenerator {
         for (String legacy : new String[] {"mediaType", "updated", "totalItems"}) {
             if (model.contains(null, model.createProperty(LEGACY_AS_NS, legacy))) {
                 signature.add("!legacy-vocabulary");
+                break;
+            }
+        }
+        for (String retired : CustomFileTypeDetector.RETIRED) {
+            if (model.contains(null, LWS.format, retired)) {
+                signature.add("!retired-media-type");
                 break;
             }
         }

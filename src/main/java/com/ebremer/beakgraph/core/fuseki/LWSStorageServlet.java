@@ -1034,6 +1034,9 @@ public class LWSStorageServlet extends HttpServlet {
             md.update(it.getURI().getBytes(StandardCharsets.UTF_8));
             Statement mod = it.getProperty(MODIFIED);
             if (mod != null) md.update(mod.getString().getBytes(StandardCharsets.UTF_8));
+            // A listing says each file's media type: one typed anew is another listing.
+            Statement format = it.getProperty(FORMAT);
+            if (format != null) md.update(format.getString().getBytes(StandardCharsets.UTF_8));
         }
         return quotedHex(md.digest());
     }

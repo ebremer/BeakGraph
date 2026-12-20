@@ -7,21 +7,32 @@ import java.util.Map;
 /**
  * Media types by file extension for the served storage tree (registered as a
  * {@link FileTypeDetector} service, so {@code Files.probeContentType} answers
- * the same on every platform). HDF5 is the IANA-registered
- * {@code application/x-hdf5} (HDF4: {@code application/x-hdf}); the common
- * RDF, text, image and archive extensions are covered so a listing does not
- * label them {@code application/octet-stream} (BG-52).
+ * the same on every platform). HDF5 and HDF4 files have the types The HDF
+ * Group registered with IANA on 2026-03-17 ({@code application/x-hdf5}, used
+ * before, never was registered); the common RDF, text, image and archive
+ * extensions are covered so a listing does not label them
+ * {@code application/octet-stream} (BG-52).
  */
 public class CustomFileTypeDetector extends FileTypeDetector {
 
     /** Media type of a BeakGraph / HDF5 file. */
-    public static final String HDF5 = "application/x-hdf5";
+    public static final String HDF5 = "application/vnd.hdfgroup.hdf5";
+
+    /** Media type of an HDF4 file. */
+    public static final String HDF4 = "application/vnd.hdfgroup.hdf4";
+
+    /**
+     * What HDF files were typed as before {@link #HDF5} and {@link #HDF4}
+     * were registered: a metadata cache that still says so is stale
+     * ({@link LWSMetadataGenerator#modelSignature}).
+     */
+    static final java.util.List<String> RETIRED = java.util.List.of("application/x-hdf5", "application/x-hdf");
 
     private static final Map<String, String> TYPE_MAP = Map.ofEntries(
         Map.entry("h5",       HDF5),
         Map.entry("hdf5",     HDF5),
-        Map.entry("h4",       "application/x-hdf"),
-        Map.entry("hdf",      "application/x-hdf"),
+        Map.entry("h4",       HDF4),
+        Map.entry("hdf",      HDF4),
         Map.entry("json",     "application/json"),
         Map.entry("jsonld",   "application/ld+json"),
         Map.entry("avro",     "application/avro"),

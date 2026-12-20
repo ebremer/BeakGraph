@@ -80,6 +80,24 @@ class LWSMetadataGeneratorTest {
         assertFalse(LWSMetadataGenerator.treeSignature(dirsOnly).equals(LWSMetadataGenerator.modelSignature(legacy)));
     }
 
+    /** A cache that types HDF files as before IANA registered their types is stale, though no file changed. */
+    @Test
+    void aCacheWithARetiredMediaTypeIsStale() throws Exception {
+        Path hdf = Files.createDirectories(root.resolve("hdf"));
+        Files.write(hdf.resolve("a.h5"), new byte[] {1});
+        Files.write(hdf.resolve("b.hdf"), new byte[] {1});
+        Model model = LWSMetadataGenerator.generateLWSModel(hdf);
+        String base = LWSMetadataGenerator.CANONICAL_BASE;
+        assertEquals("application/vnd.hdfgroup.hdf5", model.getResource(base + "/a.h5").getProperty(com.ebremer.ns.LWS.format).getString());
+        assertEquals("application/vnd.hdfgroup.hdf4", model.getResource(base + "/b.hdf").getProperty(com.ebremer.ns.LWS.format).getString());
+        assertEquals(LWSMetadataGenerator.treeSignature(hdf), LWSMetadataGenerator.modelSignature(model));
+        for (String retired : new String[] {"application/x-hdf5", "application/x-hdf"}) {
+            Model before = LWSMetadataGenerator.generateLWSModel(hdf);
+            before.getResource(base + "/a.h5").getProperty(com.ebremer.ns.LWS.format).changeObject(retired);
+            assertFalse(LWSMetadataGenerator.treeSignature(hdf).equals(LWSMetadataGenerator.modelSignature(before)), retired);
+        }
+    }
+
     @Test
     void regenerationDoesNotIndexTheMetadataCacheItself() throws Exception {
         Files.write(root.resolve("data.h5"), new byte[]{1, 2, 3});

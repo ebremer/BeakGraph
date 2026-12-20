@@ -4,6 +4,19 @@ Notable changes to BeakGraph and its on-disk format. The format history is
 normative (SPECIFICATIONS.md §4.1); the rest is a summary of what a release
 brought and what a reader must rebuild.
 
+## Unreleased - registered media types for HDF files (2026-12-20)
+
+* **The endpoint types HDF files as IANA has them**, registered by The HDF Group on 2026-03-17:
+  `application/vnd.hdfgroup.hdf5` (`.h5`, `.hdf5`) and `application/vnd.hdfgroup.hdf4` (`.h4`, `.hdf`). Before,
+  they were `application/x-hdf5` and `application/x-hdf`, which BG-52 took for registered types; IANA's
+  registration lists `application/x-hdf5` as a historic, unregistered alias.
+  - **Caches.** A `beakgraph.ttl.gz` with the old types is regenerated when the endpoint starts.
+  - **Entity tags.** A container's `ETag` now covers its files' media types, so that a listing a client kept is
+    fetched anew. Every container's `ETag` changes once.
+  - **For clients, and programs that embed BeakGraph.** `CustomFileTypeDetector.HDF5` is the new type, and the detector
+    answers `Files.probeContentType` with it in the whole JVM. What knows stores by `application/x-hdf5` must know
+    `application/vnd.hdfgroup.hdf5` too.
+
 ## Unreleased - Jena 6.4.0 (2026-12-18)
 
 * **Jena 6.4.0**, from 6.3.0. The libraries BeakGraph pins are at the versions 6.4.0 manages already.

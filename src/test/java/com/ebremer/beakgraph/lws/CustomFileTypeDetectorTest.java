@@ -12,11 +12,12 @@ class CustomFileTypeDetectorTest {
     @Test
     void hdf5ExtensionsMapToTheHdf5MediaType() {
         CustomFileTypeDetector d = new CustomFileTypeDetector();
-        // BG-52: the IANA-registered HDF5 type, and the common RDF / text / image extensions.
-        assertEquals("application/x-hdf5", d.probeContentType(Path.of("store.h5")));
-        assertEquals("application/x-hdf5", d.probeContentType(Path.of("store.hdf5")));
-        assertEquals("application/x-hdf5", d.probeContentType(Path.of("STORE.HDF5")));
-        assertEquals("application/x-hdf", d.probeContentType(Path.of("old.h4")));
+        // BG-52: the HDF types registered with IANA (2026-03-17), and the common RDF / text / image extensions.
+        assertEquals("application/vnd.hdfgroup.hdf5", d.probeContentType(Path.of("store.h5")));
+        assertEquals("application/vnd.hdfgroup.hdf5", d.probeContentType(Path.of("store.hdf5")));
+        assertEquals("application/vnd.hdfgroup.hdf5", d.probeContentType(Path.of("STORE.HDF5")));
+        assertEquals("application/vnd.hdfgroup.hdf4", d.probeContentType(Path.of("old.h4")));
+        assertEquals("application/vnd.hdfgroup.hdf4", d.probeContentType(Path.of("old.hdf")));
         assertEquals("text/turtle", d.probeContentType(Path.of("data.ttl")));
         assertEquals("application/trig", d.probeContentType(Path.of("data.trig")));
         assertEquals("application/n-quads", d.probeContentType(Path.of("data.nq")));
